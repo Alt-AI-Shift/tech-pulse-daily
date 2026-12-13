@@ -5,8 +5,8 @@ series: tech-news
 tags: [claude-code, sound-design, video-editing, mcp, earshot, openverse]
 summary: Claude edits video well, but its sound effects land in the wrong place at the wrong level. Three free tools fix it, with the full setup for Earshot, Real SFX and Openverse and how to wire them into Claude.
 linkedin:
-instagram:
-youtube:
+instagram: https://www.instagram.com/reel/Dg5Peq1hvjW/
+youtube: https://youtube.com/shorts/PtISnU56rfs
 ---
 
 Claude Code can now build motion graphics and cut video. Then it ruins the edit with sound effects. A "boing" lands a few frames late. A whoosh sits louder than your voice. A "ding" sounds like a 2009 ringtone.
