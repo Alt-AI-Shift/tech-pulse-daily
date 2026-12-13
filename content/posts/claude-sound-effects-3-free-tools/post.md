@@ -4,7 +4,7 @@ date: 2026-12-13
 series: tech-news
 tags: [claude-code, sound-design, video-editing, mcp, earshot, openverse]
 summary: Claude edits video well, but its sound effects land in the wrong place at the wrong level. Three free tools fix it, with the full setup for Earshot, Real SFX and Openverse and how to wire them into Claude.
-linkedin:
+linkedin: https://lnkd.in/p/gV5eMhn3
 instagram: https://www.instagram.com/reel/Dg5Peq1hvjW/
 youtube: https://youtube.com/shorts/PtISnU56rfs
 ---
