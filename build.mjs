@@ -211,6 +211,7 @@ ${body}
 </footer>
 <script src="${BASE}assets/bg.js" defer></script>
 <script src="${BASE}assets/app.js" defer></script>
+<script src="${BASE}assets/pet.js" defer></script>
 ${pageScripts}
 </body>
 </html>
@@ -548,6 +549,9 @@ const skills = await loadSkills();
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await cp(path.join(ROOT, 'src', 'assets'), path.join(OUT, 'assets'), { recursive: true });
+// Mascot pet: list every GIF in src/assets/pet so pet.js can pick one at random. Drop new GIFs in and rebuild.
+const petFiles = (await readdir(path.join(ROOT, 'src', 'assets', 'pet')).catch(() => [])).filter((f) => /\.gif$/i.test(f)).sort();
+await write('assets/pet/pets.json', JSON.stringify(petFiles));
 await write('.nojekyll', '');
 await write('favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#102716"/><rect x="4" y="4" width="7" height="7" rx="1.5" fill="#7fa877"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="#aeac92" opacity=".6"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="#e8702a"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="#7fa877" opacity=".4"/></svg>`);
 await write('index.html', homePage(posts));
