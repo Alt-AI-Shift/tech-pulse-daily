@@ -1,7 +1,7 @@
 /* Mascot pet: a small fixed widget on every page. Picks a random GIF from assets/pet/pets.json
    (written by build.mjs from whatever *.gif files sit in src/assets/pet/). Nothing is hardcoded here.
    The GIFs have a green-screen background, removed live with an SVG colour-matrix filter.
-   The small button on the pet swaps to another random one. */
+   It then swaps to another random one by itself every few seconds. */
 (() => {
   const script = document.currentScript;
   if (!script) return;
@@ -25,13 +25,7 @@
     const img = document.createElement('img');
     img.alt = '';
     img.decoding = 'async';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'pet-swap';
-    btn.textContent = '\u21bb';
-    btn.setAttribute('aria-label', 'Show another mascot');
-    btn.title = 'Another mascot';
-    box.append(img, btn);
+    box.append(img);
     document.body.appendChild(box);
 
     let last = -1;
@@ -42,7 +36,8 @@
       img.src = new URL(encodeURIComponent(list[i]), base).href;
     };
     img.addEventListener('load', () => box.classList.add('ready'));
-    btn.addEventListener('click', pick);
     pick();
+    const loop = () => setTimeout(() => { if (!document.hidden) pick(); loop(); }, 6000 + Math.random() * 6000);
+    loop();
   }).catch(() => {});
 })();
