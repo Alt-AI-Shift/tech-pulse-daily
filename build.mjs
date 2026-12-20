@@ -112,7 +112,7 @@ async function loadPosts() {
     if (String(data.draft) === 'true') continue;
     const slideDir = path.join(dir, e.name, 'slides');
     const slideFiles = (await readdir(slideDir).catch(() => []))
-      .filter((f) => IMG_EXT.has(path.extname(f).toLowerCase())).sort(natural);
+      .filter((f) => !f.startsWith('.') && IMG_EXT.has(path.extname(f).toLowerCase())).sort(natural);
     const words = body.trim().split(/\s+/).filter(Boolean).length;
     posts.push({
       slug: e.name,
@@ -289,9 +289,11 @@ function homePage(posts) {
     <div class="section-head">
       <div class="head-mascot">${mascot('present', 'mascot-present')}<h2>All posts</h2></div>
       <div class="search">
-        <label for="q" class="visually-hidden">Search posts</label>
-        ${icon.search}
-        <input id="q" type="search" placeholder="Search posts" autocomplete="off">
+        <label for="q" class="search-label">Search posts</label>
+        <div class="search-field">
+          ${icon.search}
+          <input id="q" type="search" placeholder="e.g. testing" autocomplete="off">
+        </div>
       </div>
     </div>
     <div class="chips" role="group" aria-label="Filter by series">
@@ -304,7 +306,8 @@ ${posts.map(cardHtml).join('\n')}
     <nav class="pagination" id="pager" aria-label="Posts pages" hidden></nav>
     <div class="empty" id="empty" hidden>
       ${mascot('poses/shrug_open', 'mascot-empty')}
-      <p>No posts match that search.</p>
+      <p id="empty-msg">No posts match that search.</p>
+      <p class="empty-tip">Try a shorter search or another series.</p>
       <button class="btn btn-ghost" type="button" id="reset">Clear search and filters</button>
     </div>
   </div>
@@ -559,7 +562,7 @@ await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await cp(path.join(ROOT, 'src', 'assets'), path.join(OUT, 'assets'), { recursive: true });
 // Mascot pet: list every GIF in src/assets/pet so pet.js can pick one at random. Drop new GIFs in and rebuild.
-const petFiles = (await readdir(path.join(ROOT, 'src', 'assets', 'pet')).catch(() => [])).filter((f) => /\.gif$/i.test(f)).sort();
+const petFiles = (await readdir(path.join(ROOT, 'src', 'assets', 'pet')).catch(() => [])).filter((f) => !f.startsWith('.') && /\.gif$/i.test(f)).sort();
 await write('assets/pet/pets.json', JSON.stringify(petFiles));
 await write('.nojekyll', '');
 await write('favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#102716"/><rect x="4" y="4" width="7" height="7" rx="1.5" fill="#7fa877"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="#aeac92" opacity=".6"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="#e8702a"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="#7fa877" opacity=".4"/></svg>`);
