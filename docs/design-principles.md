@@ -9,6 +9,7 @@ Sources (all @theecommguy):
 - "10 design tips for better UX/UI" (continues the numbering) - tips 11-20
 - "10 High Craft Transitions AI Won't Do Unless You Ask", Part 1 and Part 2 - tips 21-40
 - "AI builds it fast. These 10 transitions will make it feel expensive." - tips 41-50
+- Classic visual composition principles (alignment, balance, white space, hierarchy, color and so on) - tips 51-63. Written from common graphic design practice. The numeric thresholds in them are rules of thumb added here, not figures from a source.
 
 Code samples are from the on-screen examples and are starting points, not finished implementations. The videos' spoken explanations were not captured (no audio transcription), so the motion tips (21-50) describe what the demos showed. Edit them as you learn more.
 
@@ -73,6 +74,19 @@ Code samples are from the on-screen examples and are starting points, not finish
 | 48 | Scroll reveal stagger | Motion: overlays & reveal | No |
 | 49 | OTP auto-advance | Forms & inputs | No |
 | 50 | Underline sweep | Motion: layout & navigation | No |
+| 51 | Align to a common edge | Layout & spacing | No |
+| 52 | Balance visual weight | Layout & spacing | No |
+| 53 | Give content white space | Layout & spacing | No |
+| 54 | Group related items (proximity) | Layout & spacing | No |
+| 55 | Keep proportions consistent | Layout & spacing | No |
+| 56 | Space on a steady rhythm | Layout & spacing | No |
+| 57 | Build a clear hierarchy | Hierarchy & emphasis | No |
+| 58 | Contrast through size and weight | Hierarchy & emphasis | No |
+| 59 | One focal point per screen | Hierarchy & emphasis | No |
+| 60 | Guide the eye path | Hierarchy & emphasis | No |
+| 61 | Repeat styles from tokens | Consistency & color | No |
+| 62 | Keep the whole page unified | Consistency & color | No |
+| 63 | Use color with purpose | Consistency & color | No |
 
 ## Groups, skills and agent
 
@@ -89,6 +103,9 @@ Related tips are reviewed together. Each group has one skill in `.claude/skills/
 | Motion: pointer & gesture | `design-motion-pointer-and-gesture` | 23, 29, 34, 37, 42 |
 | Motion: layout & navigation | `design-motion-layout-and-navigation` | 24, 31, 39, 41, 45, 46, 50 |
 | Motion: overlays & reveal | `design-motion-overlays-and-reveal` | 25, 27, 28, 35, 36, 40, 43, 48 |
+| Layout & spacing | `design-layout-and-spacing` | 51, 52, 53, 54, 55, 56 |
+| Hierarchy & emphasis | `design-hierarchy-and-emphasis` | 57, 58, 59, 60 |
+| Consistency & color | `design-consistency-and-color` | 61, 62, 63 |
 
 ### Adding a new principle
 
@@ -668,6 +685,42 @@ These came from the motion videos but belong with other topics:
 
 ---
 
+## Visual composition tips (51-63)
+
+These are the basics of how a page is laid out, weighted and styled. The other 50 tips are about interaction and motion, so a page can pass all of them and still look cluttered or flat. Entries are compact: what it means, and what to check.
+
+Many of these need a look at the rendered page, not only the CSS. Where a check needs that, the skill measures it in a headless browser (element positions, computed styles) and marks anything it cannot measure as "judgment, not verified".
+
+### Layout & spacing (skill `design-layout-and-spacing`)
+
+| # | Tip | What it means | Check |
+|---|-----|---------------|-------|
+| 51 | Align to a common edge | Text and elements share a left edge, a center or a baseline, on a grid | Siblings in a section start at the same x; one container width and padding; no stray offsets |
+| 52 | Balance visual weight | Heavy and light elements are spread so no side of the page feels lopsided | Symmetric or deliberately asymmetric layout; a large image or block is offset by something on the other side |
+| 53 | Give content white space | Empty room around and between elements so the page can breathe | Padding and gaps on sections, cards and text blocks; dense areas are intentional, not accidental |
+| 54 | Group related items (proximity) | Related things sit close together, unrelated groups sit further apart | Gap inside a group is clearly smaller than the gap between groups; a label is closer to its own field than to the next one |
+| 55 | Keep proportions consistent | Sizes of related elements relate to each other; larger means more important | Icons, headings, images and buttons scale together; a logo or icon does not overpower the text next to it |
+| 56 | Space on a steady rhythm | Repeated elements use regular, predictable spacing | Spacing comes from a scale (for example multiples of 4px or 8px) or tokens, not one-off values |
+
+### Hierarchy & emphasis (skill `design-hierarchy-and-emphasis`)
+
+| # | Tip | What it means | Check |
+|---|-----|---------------|-------|
+| 57 | Build a clear hierarchy | The most important content is first and biggest, the rest steps down | One h1; heading sizes step down visibly (about 1.2x or more per level); body text is smaller and lighter than headings |
+| 58 | Contrast through size and weight | Important things differ from their surroundings in size, weight, color or shape, but not everywhere | Primary action is visibly stronger than secondary ones; not every element is bold, large or colored |
+| 59 | One focal point per screen | Each screen has a single thing the eye lands on first | One primary button per view; one hero element; accent color used sparingly, not on everything |
+| 60 | Guide the eye path | Content follows a natural reading path (top to bottom, Z or F pattern) | Key content and the main action sit along that path; nothing important is hidden in a corner |
+
+### Consistency & color (skill `design-consistency-and-color`)
+
+| # | Tip | What it means | Check |
+|---|-----|---------------|-------|
+| 61 | Repeat styles from tokens | The same fonts, colors, radii and shadows are reused, from one set of tokens | Colors and radii use `var(--...)`; few distinct hex values, font sizes and radii; no near-duplicates |
+| 62 | Keep the whole page unified | All sections feel like one design | Same card, button, link and heading styles on every page and template; mascot, icon and image style match |
+| 63 | Use color with purpose | A small palette where each color has a job, and color never carries meaning alone | A handful of palette colors with roles (primary, link, success, warning); status or errors also use text or an icon; no clashing accents. Text contrast itself is tip 19 |
+
+---
+
 ## Template
 
 Copy this block for each new principle. Put it above the Template heading and add a row to the Index.
@@ -677,7 +730,7 @@ Copy this block for each new principle. Put it above the Template heading and ad
 
 **Rule:** One sentence. What to do.
 
-**Group:** Forms & inputs | Flow & navigation | Controls & actions | Content & readability | (new group)
+**Group:** Forms & inputs | Flow & navigation | Controls & actions | Content & readability | Layout & spacing | Hierarchy & emphasis | Consistency & color | (new group)
 
 **Why:** One or two sentences. What goes wrong without it.
 
