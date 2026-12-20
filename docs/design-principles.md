@@ -4,7 +4,13 @@ A living list of UI/UX rules to apply when building or reviewing pages, forms an
 
 > **Status: work in progress.** Add principles as they come up. Use the template at the bottom for every new entry.
 
-Seeded from the "10 Design tips for better UI/UX" video (@theecommguy). Code samples are from the on-screen examples in that video and are starting points, not finished implementations.
+Sources (all @theecommguy):
+- "10 Design tips for better UI/UX" - tips 01-10
+- "10 design tips for better UX/UI" (continues the numbering) - tips 11-20
+- "10 High Craft Transitions AI Won't Do Unless You Ask", Part 1 and Part 2 - tips 21-40
+- "AI builds it fast. These 10 transitions will make it feel expensive." - tips 41-50
+
+Code samples are from the on-screen examples and are starting points, not finished implementations. The videos' spoken explanations were not captured (no audio transcription), so the motion tips (21-50) describe what the demos showed. Edit them as you learn more.
 
 ## How to use this file
 
@@ -27,6 +33,46 @@ Seeded from the "10 Design tips for better UI/UX" video (@theecommguy). Code sam
 | 08 | Use empty states to teach | Content & readability | No |
 | 09 | Explain disabled buttons | Controls & actions | No |
 | 10 | Keep line length readable | Content & readability | No |
+| 11 | Show real content first | Content & readability | No |
+| 12 | Offer undo, don't ask to confirm | Controls & actions | No |
+| 13 | Highlight only the differences | Content & readability | No |
+| 14 | Show password rules upfront | Forms & inputs | No |
+| 15 | Mark optional fields | Forms & inputs | No |
+| 16 | Use descriptive button text | Controls & actions | No |
+| 17 | Show format hints upfront | Forms & inputs | No |
+| 18 | Keep keyboard focus visible | Accessibility & contrast | No |
+| 19 | Check contrast in every state | Accessibility & contrast | No |
+| 20 | Make tables readable on mobile | Content & readability | No |
+| 21 | Toggle squash | Motion: feedback | No |
+| 22 | Hold to confirm | Motion: feedback | No |
+| 23 | Magnetic button | Motion: pointer & gesture | No |
+| 24 | Tap pill glide | Motion: layout & navigation | No |
+| 25 | Skeleton handoff | Motion: overlays & reveal | No |
+| 26 | Button to progress | Motion: feedback | No |
+| 27 | Origin-aware menu | Motion: overlays & reveal | No |
+| 28 | Search expand | Motion: overlays & reveal | No |
+| 29 | Velocity tilt | Motion: pointer & gesture | No |
+| 30 | Liquid heart | Motion: feedback | No |
+| 31 | Dark mode wipe | Motion: layout & navigation | No |
+| 32 | Number odometer | Content & readability | No |
+| 33 | Text decode | Content & readability | No |
+| 34 | Drag lift | Motion: pointer & gesture | No |
+| 35 | Avatar fan-out | Motion: overlays & reveal | No |
+| 36 | Toast stack | Motion: overlays & reveal | No |
+| 37 | Swipe actions | Motion: pointer & gesture | No |
+| 38 | Checkmark draw | Motion: feedback | No |
+| 39 | Carousel depth | Motion: layout & navigation | No |
+| 40 | Delete collapse | Motion: overlays & reveal | No |
+| 41 | Filter reflow | Motion: layout & navigation | No |
+| 42 | Spotlight border | Motion: pointer & gesture | No |
+| 43 | Bottom sheet spring | Motion: overlays & reveal | No |
+| 44 | Floating label | Forms & inputs | No |
+| 45 | Sticky header shrink | Motion: layout & navigation | No |
+| 46 | Accordion glide | Motion: layout & navigation | No |
+| 47 | Badge pop | Motion: feedback | No |
+| 48 | Scroll reveal stagger | Motion: overlays & reveal | No |
+| 49 | OTP auto-advance | Forms & inputs | No |
+| 50 | Underline sweep | Motion: layout & navigation | No |
 
 ## Groups, skills and agent
 
@@ -34,10 +80,15 @@ Related tips are reviewed together. Each group has one skill in `.claude/skills/
 
 | Group | Skill | Tips |
 |-------|-------|------|
-| Forms & inputs | `design-forms-and-inputs` | 02, 03 |
+| Forms & inputs | `design-forms-and-inputs` | 02, 03, 14, 15, 17, 44, 49 |
 | Flow & navigation | `design-flow-and-navigation` | 01, 04, 05 |
-| Controls & actions | `design-controls-and-actions` | 06, 07, 09 |
-| Content & readability | `design-content-and-readability` | 08, 10 |
+| Controls & actions | `design-controls-and-actions` | 06, 07, 09, 12, 16 |
+| Content & readability | `design-content-and-readability` | 08, 10, 11, 13, 20, 32, 33 |
+| Accessibility & contrast | `design-accessibility-and-contrast` | 18, 19 |
+| Motion: feedback | `design-motion-feedback` | 21, 22, 26, 30, 38, 47 |
+| Motion: pointer & gesture | `design-motion-pointer-and-gesture` | 23, 29, 34, 37, 42 |
+| Motion: layout & navigation | `design-motion-layout-and-navigation` | 24, 31, 39, 41, 45, 46, 50 |
+| Motion: overlays & reveal | `design-motion-overlays-and-reveal` | 25, 27, 28, 35, 36, 40, 43, 48 |
 
 ### Adding a new principle
 
@@ -302,6 +353,318 @@ p {
 - [ ] Still readable at mobile width
 
 **Implemented:** No
+
+---
+
+## 11. Show real content first
+
+**Rule:** Render text right away. Images keep their space and load lazily. Do not hide available content behind a spinner.
+
+**Why:** A spinner over content that is already available makes the page feel slow. Reserved image space stops the layout jumping.
+
+**Before:** A "Loading…" spinner where the section should be.
+
+**After:** Text shows at once. Image slots are already sized.
+
+```html
+<!-- text renders first; images keep their space -->
+<img src="whey.jpg" width="400" height="400" loading="lazy" alt="">
+```
+
+**Checklist**
+- [ ] No spinner hides content that is already available
+- [ ] Every `<img>` has `width` and `height` (or `aspect-ratio`)
+- [ ] Below-the-fold images use `loading="lazy"`
+
+**Implemented:** No
+
+---
+
+## 12. Offer undo, don't ask to confirm
+
+**Rule:** For reversible actions, do the action and show an Undo, instead of an "Are you sure?" dialog.
+
+**Why:** Confirm dialogs interrupt every time and people click through them anyway. Undo costs nothing when the action was intended and saves the user when it was not.
+
+**Before:** A modal "Remove this item? Cancel / Remove".
+
+**After:** The item is removed and a toast offers Undo.
+
+```js
+removeItem(id);
+toast('Item removed', { action: 'Undo', onAction: () => restoreItem(id) });
+```
+
+**Checklist**
+- [ ] Reversible actions run immediately
+- [ ] A toast with a working Undo follows
+- [ ] Irreversible actions still confirm, with descriptive buttons (tip 16)
+
+**Implemented:** No
+
+---
+
+## 13. Highlight only the differences
+
+**Rule:** In comparisons, offer a "Differences only" view that hides rows where every item matches and highlights the rows that differ.
+
+**Why:** In a spec comparison most rows are identical. The decision sits in the few that are not.
+
+**Before:** A long comparison table where every row looks the same.
+
+**After:** A "Differences only" toggle shows just the rows that differ.
+
+```js
+// hide rows where every product matches
+const diff = rows.filter(r => new Set(r.values).size > 1);
+```
+
+**Checklist**
+- [ ] A differences-only toggle exists for comparisons
+- [ ] Differing values are visually marked
+
+**Implemented:** No
+
+---
+
+## 14. Show password rules upfront
+
+**Rule:** Show the password requirements before the person types, and tick each one as it is met.
+
+**Why:** Learning the rules from an error after submit ("Which requirements?") wastes an attempt.
+
+**Before:** An error after submit: "Password doesn't meet requirements".
+
+**After:** A live checklist: at least 8 characters, one number, one symbol.
+
+```html
+<input type="password" aria-describedby="pw-rules">
+<ul id="pw-rules">
+  <li>At least 8 characters</li>
+  <li>One number</li>
+  <li>One symbol</li>
+</ul>
+```
+
+**Checklist**
+- [ ] Rules are visible before typing
+- [ ] Each rule ticks live
+- [ ] Rules are linked with `aria-describedby`
+
+**Implemented:** No
+
+---
+
+## 15. Mark optional fields
+
+**Rule:** Label optional fields "(optional)".
+
+**Why:** People should know what they can skip. An unmarked field looks required.
+
+**Before:** Company and Phone look the same as required fields.
+
+**After:**
+
+```html
+<label for="company">Company <span>(optional)</span></label>
+<input id="company" name="company">
+```
+
+**Checklist**
+- [ ] Every optional field is marked
+- [ ] Marking is consistent across forms
+
+**Implemented:** No
+
+---
+
+## 16. Use descriptive button text
+
+**Rule:** Button labels say what will happen, not "OK" or "Yes".
+
+**Why:** In a dialog like "Are you sure? Cancel / OK", people have to re-read the question to know what OK does.
+
+**Before:** "Are you sure? Cancel / OK".
+
+**After:** "Cancel your subscription?" with "Keep subscription" and "Cancel subscription".
+
+```html
+<!-- say what happens, not "OK" -->
+<button>Keep subscription</button>
+<button>Cancel subscription</button>
+```
+
+**Checklist**
+- [ ] Dialog buttons name the outcome
+- [ ] No generic OK / Yes / Submit on key actions
+
+**Implemented:** No
+
+---
+
+## 17. Show format hints upfront
+
+**Rule:** Show the expected format (dates, phone numbers, IDs) before the person types, linked to the field.
+
+**Why:** An "Invalid date" error after typing 12/25/2026 teaches the format too late.
+
+**Before:** A date field with no hint, then an error.
+
+**After:**
+
+```html
+<label for="start">Start date</label>
+<p id="start-hint">Format: DD/MM/YYYY</p>
+<input id="start" aria-describedby="start-hint">
+```
+
+**Checklist**
+- [ ] Format shown before typing
+- [ ] Hint linked with `aria-describedby`
+
+**Implemented:** No
+
+---
+
+## 18. Keep keyboard focus visible
+
+**Rule:** Never remove focus outlines without a clear replacement.
+
+**Why:** Keyboard users need to see where they are. Removing the outline leaves them lost.
+
+**Before:** Tabbing through the page shows no focus marker.
+
+**After:**
+
+```css
+/* never remove outlines without a replacement */
+:focus-visible {
+  outline: 3px solid #e2702a;
+  outline-offset: 3px;
+}
+```
+
+**Checklist**
+- [ ] No `outline: none` without a replacement style
+- [ ] Every interactive element, including custom controls, shows focus
+- [ ] Focus style is easy to see on every background
+
+**Implemented:** No
+
+---
+
+## 19. Check contrast in every state
+
+**Rule:** Text meets contrast in every state: placeholder, hover, disabled and selected, not only the default.
+
+**Why:** The default state is usually fine. The faint placeholder, the washed-out hover and the disabled text are where contrast fails. WCAG AA asks for about 4.5:1 for normal text.
+
+**Before:** Placeholder, hover and disabled text near 1.8:1.
+
+**After (ratios approximate, from the video's example):**
+
+```css
+::placeholder { color: #6b7280; }                       /* about 4.8:1 */
+.btn:hover    { background: #33373e; }                  /* about 12:1 */
+.btn:disabled { color: #4b5563; background: #e5e7eb; }  /* about 6:1 */
+```
+
+**Checklist**
+- [ ] Placeholder text meets about 4.5:1
+- [ ] Hover and focus states keep contrast
+- [ ] Disabled text is still readable
+
+**Implemented:** No
+
+---
+
+## 20. Make tables readable on mobile
+
+**Rule:** On narrow screens, tables become stacked rows where every value keeps its label.
+
+**Why:** Squeezing a table onto a phone means swiping sideways and losing the column names.
+
+**Before:** A wide table: swipe, squint, swipe back.
+
+**After:**
+
+```css
+@media (max-width: 600px) {
+  tr, td { display: block; }
+  td::before { content: attr(data-label) ": "; font-weight: 700; }
+}
+```
+
+**Checklist**
+- [ ] Tables stack on mobile
+- [ ] Every `td` has a `data-label`
+
+**Implemented:** No
+
+---
+
+## Motion and interaction tips (21-50)
+
+These come from the "High Craft Transitions" and "feel expensive" videos. Most were shown as demos, so the entries are compact: what the demo showed, and what to check. Expand an entry into the full format (Rule, Why, Before, After, code, Checklist) when you add detail.
+
+Shared checks for all motion tips (added, not from the videos): provide a `prefers-reduced-motion` fallback, never make motion the only way to do something, and treat motion as polish (low priority unless it blocks use).
+
+### Motion: feedback (skill `design-motion-feedback`)
+
+| # | Tip | What the demo shows | Check |
+|---|-----|---------------------|-------|
+| 21 | Toggle squash | Toggle thumb squashes and stretches as it moves | Thumb transitions with a press response |
+| 22 | Hold to confirm | "Hold to delete" fills while held, fires when full | Destructive actions have hold, confirm or undo |
+| 26 | Button to progress | "Upload" button turns into a progress bar with % | Busy or progress shows in place on the button |
+| 30 | Liquid heart | Heart outline fills red with a liquid-like pop | Like state change animates and sets `aria-pressed` |
+| 38 | Checkmark draw | Circle and check draw themselves as strokes | Success has an animated check, not an abrupt swap |
+| 47 | Badge pop | Notification badge pops in with overshoot | Badge animates in (`cubic-bezier(.34,1.56,.64,1)`) |
+
+### Motion: pointer & gesture (skill `design-motion-pointer-and-gesture`)
+
+| # | Tip | What the demo shows | Check |
+|---|-----|---------------------|-------|
+| 23 | Magnetic button | CTA drifts toward the cursor, then eases back | Subtle pull, target stays easy to hit |
+| 29 | Velocity tilt | Slider value bubble tilts with drag speed | Readout follows the thumb and settles |
+| 34 | Drag lift | Dragged item lifts, others reorder | Grabbed item has lift cue, neighbours make room |
+| 37 | Swipe actions | Swiping a row reveals Archive and Delete | Swipe is smooth and has a non-swipe alternative |
+| 42 | Spotlight border | Card border glows around the cursor | Glow follows the pointer without hurting contrast |
+
+### Motion: layout & navigation (skill `design-motion-layout-and-navigation`)
+
+| # | Tip | What the demo shows | Check |
+|---|-----|---------------------|-------|
+| 24 | Tap pill glide | Day/Week/Month/Year pill glides between options | One pill element transitions position and width |
+| 31 | Dark mode wipe | Theme switch wipes across the page from the toggle | Theme change is animated, not a flash |
+| 39 | Carousel depth | Center card large and sharp, sides smaller and blurred | Focused item clearly emphasized |
+| 41 | Filter reflow | Remaining items glide to new positions after filtering | Uses view transitions or equivalent, not a snap |
+| 45 | Sticky header shrink | Header gets shorter as the page scrolls | Scroll-driven shrink (`animation-timeline: scroll()`) |
+| 46 | Accordion glide | Panel animates its height open and closed | Height transition (`interpolate-size: allow-keywords`) |
+| 50 | Underline sweep | Tab underline sweeps, trailing edge lags | One bar transitions `left` and `right` with offset timing |
+
+### Motion: overlays & reveal (skill `design-motion-overlays-and-reveal`)
+
+| # | Tip | What the demo shows | Check |
+|---|-----|---------------------|-------|
+| 25 | Skeleton handoff | Skeleton card cross-fades into the real card | Same layout, no jump on load |
+| 27 | Origin-aware menu | Menu scales out from the "…" button | `transform-origin` set from the trigger |
+| 28 | Search expand | Search pill expands into the field | Animated width, focus moves into the field |
+| 35 | Avatar fan-out | Stacked avatars fan out into a row | Group expands, every member reachable |
+| 36 | Toast stack | Toasts layer neatly, spread on hover | Multiple toasts stack and dismiss, `aria-live` set |
+| 40 | Delete collapse | Deleted row highlights, then collapses | Height collapses, rest slides up |
+| 43 | Bottom sheet spring | Sheet slides up with overshoot, then settles | Spring easing (`linear(...)` or spring curve) |
+| 48 | Scroll reveal stagger | Rows fade and rise in as they scroll into view | Scroll-driven or observer reveal, visible without JS |
+
+### Moved into other groups
+
+These came from the motion videos but belong with other topics:
+
+| # | Tip | Group | Note |
+|---|-----|-------|------|
+| 32 | Number odometer | Content & readability | Digits roll when a number changes |
+| 33 | Text decode | Content & readability | Text resolves from scrambled characters; use sparingly |
+| 44 | Floating label | Forms & inputs | Label floats up on focus or value, stays visible (works with tip 02) |
+| 49 | OTP auto-advance | Forms & inputs | Focus moves to the next code box as each digit is typed |
 
 ---
 
