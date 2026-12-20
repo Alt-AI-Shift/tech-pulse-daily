@@ -333,6 +333,10 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .skill-id { align-self: flex-start; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: .8125rem; }
 .skill .project-links { margin-top: auto; }
 .mascot-skill { --mh: 92px; flex: none; margin-bottom: -4px; }
+.skill-soon { border-style: dashed; border-top-style: dashed; border-top-color: var(--border); background: transparent; }
+.skill-soon:hover { border-color: var(--border); transform: none; }
+.skill-soon h2 { color: var(--muted); }
+.skill-soon .skill-sum { margin-top: auto; }
 
 /* mascot: miniature full-body cutouts (src/assets/mascot). Feet rest on the element below; soft ground shadow. */
 .mascot { display: block; height: var(--mh, 140px); width: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)); transform-origin: 50% 100%; animation: mascot-in .6s var(--ease) both, mascot-bob 4.8s ease-in-out .6s infinite; }
