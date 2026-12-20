@@ -38,6 +38,6 @@
     img.addEventListener('load', () => box.classList.add('ready'));
     pick();
     const loop = () => setTimeout(() => { if (!document.hidden) pick(); loop(); }, 6000 + Math.random() * 6000);
-    loop();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) loop();
   }).catch(() => {});
 })();
