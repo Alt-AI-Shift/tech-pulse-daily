@@ -15,18 +15,35 @@ Seeded from the "10 Design tips for better UI/UX" video (@theecommguy). Code sam
 
 ## Index
 
-| # | Principle | Area | Implemented |
-|---|-----------|------|-------------|
-| 01 | Keep the main button in one spot | Forms, checkout, multi-step flows | No |
-| 02 | Put labels above inputs | Forms | No |
-| 03 | Make errors explain the fix | Forms, validation | No |
-| 04 | Preserve scroll position | Navigation, lists, back button | No |
-| 05 | Show progress in multi-step flows | Wizards, checkout | No |
-| 06 | Make selected states obvious | Option pickers, radio cards, toggles | No |
-| 07 | Separate destructive actions | Edit screens, settings | No |
-| 08 | Use empty states to teach | Search, lists, dashboards | No |
-| 09 | Explain disabled buttons | Forms, consent, gated actions | No |
-| 10 | Keep line length readable | Body text, articles, posts | No |
+| # | Principle | Group | Implemented |
+|---|-----------|-------|-------------|
+| 01 | Keep the main button in one spot | Flow & navigation | No |
+| 02 | Put labels above inputs | Forms & inputs | No |
+| 03 | Make errors explain the fix | Forms & inputs | No |
+| 04 | Preserve scroll position | Flow & navigation | No |
+| 05 | Show progress in multi-step flows | Flow & navigation | No |
+| 06 | Make selected states obvious | Controls & actions | No |
+| 07 | Separate destructive actions | Controls & actions | No |
+| 08 | Use empty states to teach | Content & readability | No |
+| 09 | Explain disabled buttons | Controls & actions | No |
+| 10 | Keep line length readable | Content & readability | No |
+
+## Groups, skills and agent
+
+Related tips are reviewed together. Each group has one skill in `.claude/skills/`, and the `design-principles-reviewer` agent in `.claude/agents/` runs them (one subagent per group when available) and writes the report.
+
+| Group | Skill | Tips |
+|-------|-------|------|
+| Forms & inputs | `design-forms-and-inputs` | 02, 03 |
+| Flow & navigation | `design-flow-and-navigation` | 01, 04, 05 |
+| Controls & actions | `design-controls-and-actions` | 06, 07, 09 |
+| Content & readability | `design-content-and-readability` | 08, 10 |
+
+### Adding a new principle
+
+1. Add the entry below using the Template, and a row in the Index with its group.
+2. If it fits an existing group, add a "Tip NN" section and a report entry to that group's skill, and add the number to the table above and in the agent's group table.
+3. If it fits no group, create a new skill `.claude/skills/design-<group>/SKILL.md` in the same format, and add a row to the agent's group table.
 
 ---
 
@@ -296,6 +313,8 @@ Copy this block for each new principle. Put it above the Template heading and ad
 ## NN. Short principle name
 
 **Rule:** One sentence. What to do.
+
+**Group:** Forms & inputs | Flow & navigation | Controls & actions | Content & readability | (new group)
 
 **Why:** One or two sentences. What goes wrong without it.
 
