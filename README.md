@@ -41,7 +41,7 @@ jobs:
           curl -fsS -X POST
           -H "Authorization: Bearer ${{ secrets.SITE_DISPATCH_TOKEN }}"
           -H "Accept: application/vnd.github+json"
-          https://api.github.com/repos/machismoarthub79-ops/tech-pulse-daily/dispatches
+          https://api.github.com/repos/alt-ai-shift/tech-pulse-daily/dispatches
           -d '{"event_type":"skills-updated"}'
 ```
 
