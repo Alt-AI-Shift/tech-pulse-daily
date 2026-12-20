@@ -172,6 +172,8 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .card[hidden] { display: none; }
 .card-link { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 14px; color: var(--text); text-decoration: none; height: 100%; }
+/* the card clips overflow, so draw the focus ring inside the link box (it fills the card) */
+.card-link:focus-visible { outline-offset: -5px; border-radius: var(--radius); }
 .thumb { aspect-ratio: 4 / 5; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); align-self: start; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .thumb-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 2.5rem; font-weight: 800; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); }
@@ -193,7 +195,12 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .page-btn { min-width: 44px; min-height: 44px; padding: 0 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; font-size: .9375rem; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color .2s, border-color .2s; }
 .page-btn:hover:not([aria-disabled="true"]) { background: var(--surface-2); border-color: #5d7f66; }
 .page-btn.current { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: color-mix(in srgb, var(--blue) 30%, var(--surface)); font-weight: 800; }
-.page-btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+/* disabled: dim with color, not opacity, so the label stays above 4.5:1 (about 5.9:1 on --bg) */
+.page-btn[aria-disabled="true"] { color: #9fa086; background: var(--bg); cursor: not-allowed; }
+
+/* copy-link success: the check draws itself */
+[data-copy].copied svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw-check .35s var(--ease) forwards; }
+@keyframes draw-check { to { stroke-dashoffset: 0; } }
 
 /* titles are white and take the series colour on hover or keyboard focus */
 .card h3, .series-card h3, .featured-title, .chip { transition: color .2s; }
@@ -217,6 +224,8 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .proj-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .proj-list a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 10px 14px; min-height: 44px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; transition: border-color .2s, background-color .2s; }
 .proj-list a:hover, .proj-list a[aria-current="true"] { background: var(--surface-2); border-color: var(--accent); }
+/* current item: bolder text and a ring, so it is not only a color change and differs from hover */
+.proj-list a[aria-current="true"] { font-weight: 800; box-shadow: inset 0 0 0 1px var(--accent); }
 .proj-list small { grid-column: 2; color: var(--muted); font-weight: 500; font-size: .8125rem; }
 .proj-list .status-dot { background: var(--dim, #6e7681); }
 .proj-list .status-dot.active { background: var(--green); }
@@ -303,8 +312,9 @@ h3 { font-size: 1.125rem; font-weight: 700; }
   .proj-toggle svg { transition: transform .2s; }
   .proj-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
   .proj-count { margin-left: 6px; color: var(--muted); font-weight: 600; }
-  .proj-list { display: none; margin-top: 8px; }
-  .proj-list.open { display: grid; }
+  /* collapsed list glides open (height needs interpolate-size; browsers without it just snap) */
+  .proj-list { height: 0; margin-top: 0; overflow: hidden; visibility: hidden; opacity: 0; interpolate-size: allow-keywords; transition: height .3s var(--ease), margin-top .3s var(--ease), opacity .2s, visibility 0s .3s; }
+  .proj-list.open { height: auto; margin-top: 8px; visibility: visible; opacity: 1; transition-delay: 0s; }
   .hero-grid, .post-grid, .about-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-copy h1 { max-width: none; }
   .featured { margin-inline: 0; }
@@ -312,9 +322,10 @@ h3 { font-size: 1.125rem; font-weight: 700; }
   .grid, .series-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-toggle { display: inline-flex; }
   .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 20px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
-  .nav.open { display: flex; }
+  .nav.open { display: flex; transform-origin: top right; animation: nav-in .2s var(--ease); }
   .btn-small { margin: 8px 0 0; }
 }
+@keyframes nav-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
 @media (max-width: 420px) {
   .card-link { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
   .pager { grid-template-columns: minmax(0, 1fr); }
