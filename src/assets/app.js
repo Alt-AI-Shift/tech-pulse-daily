@@ -65,6 +65,12 @@
     const status = $('#status');
     const empty = $('#empty');
     const pager = makePager($('#pager'), $('#posts'));
+    /* filter changes glide: each card gets its own view-transition name so survivors move to their new spot */
+    cards.forEach((c, i) => { c.style.viewTransitionName = `card-${i}`; });
+    const glide = (change) => {
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(change);
+      else change();
+    };
     let series = 'all';
     let count = cards.length;
 
@@ -89,13 +95,13 @@
     chips.forEach((chip) => chip.addEventListener('click', () => {
       series = chip.dataset.filter;
       chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-      apply();
+      glide(() => apply());
     }));
     q.addEventListener('input', () => apply());
     $('#reset')?.addEventListener('click', () => {
       q.value = ''; series = 'all';
       chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === 'all')));
-      apply();
+      glide(() => apply());
     });
 
     /* keep list state (filter, search, page, scroll) when the reader returns from a post */
@@ -159,14 +165,24 @@
   const copy = $('[data-copy]');
   if (copy) {
     const text = $('span', copy);
+    const linkIcon = $('svg', copy).outerHTML;
+    const checkIcon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    let timer = 0;
     copy.addEventListener('click', async () => {
+      clearTimeout(timer);
       try {
         await navigator.clipboard.writeText(location.href);
+        $('svg', copy).outerHTML = checkIcon;
+        copy.classList.add('copied');
         text.textContent = 'Link copied';
       } catch {
-        text.textContent = 'Copy failed. Copy it from the address bar.';
+        text.textContent = 'Copy failed';
       }
-      setTimeout(() => (text.textContent = 'Copy link'), 2200);
+      timer = setTimeout(() => {
+        $('svg', copy).outerHTML = linkIcon;
+        copy.classList.remove('copied');
+        text.textContent = 'Copy link';
+      }, 2200);
     });
   }
 })();

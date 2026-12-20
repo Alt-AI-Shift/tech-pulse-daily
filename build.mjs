@@ -1,6 +1,7 @@
 // Static site builder. No dependencies. Usage: node build.mjs
 // Env: SITE_BASE (path prefix, default "/"), SITE_URL (full origin+path, for RSS/sitemap/OG)
 import { readFile, writeFile, mkdir, readdir, cp, rm } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -155,7 +156,24 @@ const icon = {
 };
 
 // Mascot cutouts (src/assets/mascot/*.webp, transparent PNG/WebP). Decorative, so hidden from screen readers.
-const mascot = (name, cls) => `<img class="mascot ${cls}" src="${BASE}assets/mascot/${name}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+// Width and height come from the WebP header so the image reserves its space before it loads (no layout shift).
+function webpSize(file) {
+  const b = readFileSync(file);
+  if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') return null;
+  const kind = b.toString('ascii', 12, 16);
+  if (kind === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  if (kind === 'VP8L') { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+  if (kind === 'VP8X') return { w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1 };
+  return null;
+}
+const mascotSize = (name) => webpSize(path.join(ROOT, 'src', 'assets', 'mascot', `${name}.webp`));
+// The hero mascot sits above the fold, so it loads eagerly; the rest are lazy.
+const mascot = (name, cls) => {
+  const s = mascotSize(name);
+  const dims = s ? ` width="${s.w}" height="${s.h}"` : '';
+  const loading = cls.includes('mascot-hero') ? '' : ' loading="lazy"';
+  return `<img class="mascot ${cls}" src="${BASE}assets/mascot/${name}.webp" alt="" aria-hidden="true"${dims}${loading} decoding="async">`;
+};
 
 function layout({ title, description, path: pagePath = '', body, image, type = 'website', pageScripts = '' }) {
   const fullTitle = pagePath === '' ? `${config.title}: ${config.tagline}` : `${title} | ${config.title}`;
@@ -377,7 +395,7 @@ ${p.slides.map((_, n) => `      <button type="button" class="dot" data-i="${n}" 
           ${p.linkedin ? `<a class="btn" href="${esc(p.linkedin)}" rel="noopener noreferrer" target="_blank">View on LinkedIn ${icon.ext}</a>` : ''}
           ${p.instagram ? `<a class="btn btn-ghost" href="${esc(p.instagram)}" rel="noopener noreferrer" target="_blank">Watch the reel ${icon.ext}</a>` : ''}
           ${p.youtube ? `<a class="btn btn-ghost" href="${esc(p.youtube)}" rel="noopener noreferrer" target="_blank">${icon.play} Watch on YouTube</a>` : ''}
-          <button class="btn btn-ghost" type="button" data-copy>${icon.link} <span>Copy link</span></button>
+          <button class="btn btn-ghost" type="button" data-copy>${icon.link} <span aria-live="polite">Copy link</span></button>
         </div>
         <div class="prose">
 ${p.html}
