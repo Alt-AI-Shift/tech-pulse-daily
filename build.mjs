@@ -150,7 +150,6 @@ const icon = {
   ext: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   link: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   search: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  menu: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   play: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 9.5l4 2.5-4 2.5z" fill="currentColor"/></svg>',
   rss: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="18" r="1.6" fill="currentColor"/></svg>',
 };
@@ -207,7 +206,7 @@ ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">\n<meta name="t
 <header class="site-header">
   <div class="wrap bar">
     <a class="brand" href="${BASE}">${logoMark}<span>${esc(config.title)}</span></a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">${icon.menu}</button>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <nav id="site-nav" class="nav" aria-label="Main">
       <a href="${BASE}#posts">Posts</a>
       <a href="${BASE}#series">Series</a>
@@ -215,6 +214,7 @@ ${ogImage ? `<meta property="og:image" content="${esc(ogImage)}">\n<meta name="t
       <a href="${BASE}skills/">Skills</a>
       <a href="${BASE}#about">About</a>
       ${config.author.youtube ? `<a class="btn btn-small" href="${esc(config.author.youtube)}" rel="noopener noreferrer" target="_blank">${icon.play} Follow on YouTube</a>` : `<a class="btn btn-small" href="${esc(config.author.linkedin)}" rel="noopener noreferrer" target="_blank">Follow on LinkedIn ${icon.ext}</a>`}
+      ${mascot('wave', 'mascot-menu')}
     </nav>
   </div>
 </header>
@@ -500,7 +500,7 @@ function skillsPage(skills) {
     <div class="head-mascot"><h1>Skills</h1>${mascot('poses/present_right', 'mascot-thumbs')}</div>
     <div class="rule" aria-hidden="true"></div>
     <p class="lede">Reusable skills I build for AI assistants like Claude. Each tile is one skill from my open repo. Copy the folder and it works.</p>
-    <p class="status">${skills.length} ${skills.length === 1 ? 'skill' : 'skills'} &middot; <a href="${esc(repoUrl)}" rel="noopener noreferrer" target="_blank">machismoarthub79-ops/claude-skills</a></p>
+    <p class="status">${skills.length} ${skills.length === 1 ? 'skill' : 'skills'} &middot; <a href="${esc(repoUrl)}" rel="noopener noreferrer" target="_blank">${esc(config.skillsRepo.repo)}</a></p>
     <div class="skill-grid">
 ${skills.map(skillCard).join('\n')}
 ${comingSoonTile()}
