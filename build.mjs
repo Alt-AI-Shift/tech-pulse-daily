@@ -464,6 +464,12 @@ function skillCard(k, i) {
     </article>`;
 }
 
+// Placeholder tile shown after the real skill tiles: announces the next skill is on the way.
+const comingSoonTile = () => `<article class="skill skill-soon" aria-label="New skill coming soon">
+      <div class="skill-head"><div><p class="series-name">Next up</p><h2>New skill coming soon</h2></div>${mascot('poses/hands_open', 'mascot-skill')}</div>
+      <p class="skill-sum">A new skill is in the works. Check back soon.</p>
+    </article>`;
+
 function skillsPage(skills) {
   const repoUrl = `https://github.com/${config.skillsRepo.repo}`;
   const body = `
@@ -474,7 +480,10 @@ function skillsPage(skills) {
     <div class="rule" aria-hidden="true"></div>
     <p class="lede">Reusable skills I build for AI assistants like Claude. Each tile is one skill from my open repo. Copy the folder and it works.</p>
     <p class="status">${skills.length} ${skills.length === 1 ? 'skill' : 'skills'} &middot; <a href="${esc(repoUrl)}" rel="noopener noreferrer" target="_blank">machismoarthub79-ops/claude-skills</a></p>
-    ${skills.length ? `<div class="skill-grid">\n${skills.map(skillCard).join('\n')}\n</div>` : `<div class="empty">${mascot('poses/shrug_open', 'mascot-empty')}<p>No skills published yet.</p></div>`}
+    <div class="skill-grid">
+${skills.map(skillCard).join('\n')}
+${comingSoonTile()}
+    </div>
   </div>
 </section>`;
   return layout({ title: 'Skills', description: 'AI skills I publish, one tile per skill.', path: 'skills/', body });
