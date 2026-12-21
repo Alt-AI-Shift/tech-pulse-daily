@@ -174,6 +174,11 @@ const mascot = (name, cls) => {
   return `<img class="mascot ${cls}" src="${BASE}assets/mascot/${name}.webp" alt="" aria-hidden="true"${dims}${loading} decoding="async">`;
 };
 
+// 3D mascot loop (rendered in Blender by scripts/3d/mascot.py). Transparent WebM for Chrome/Firefox, HEVC-with-alpha for Safari.
+// No src here: app.js picks the codec, respects reduced motion and pauses it off-screen. Without JS the poster shows.
+// Clips: idle (hero), wave (about), shrug (empty states). Each is <name>-loop.webm / .mov / -poster.png.
+const mascot3d = (name, cls) => `<video class="mascot3d ${cls}" width="480" height="480" poster="${BASE}assets/mascot3d/${name}-poster.png" data-webm="${BASE}assets/mascot3d/${name}-loop.webm" data-mov="${BASE}assets/mascot3d/${name}-loop.mov" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>`;
+
 function layout({ title, description, path: pagePath = '', body, image, type = 'website', pageScripts = '' }) {
   const fullTitle = pagePath === '' ? `${config.title}: ${config.tagline}` : `${title} | ${config.title}`;
   const canonical = abs(pagePath);
@@ -298,7 +303,7 @@ function homePage(posts) {
         ${config.author.youtube ? `<a class="btn btn-ghost" href="${esc(config.author.youtube)}" rel="noopener noreferrer" target="_blank">${icon.play} Follow on YouTube</a>` : ''}
       </div>
     </div>
-    <div class="featured-wrap">${featured}${mascot('wave', 'mascot-hero')}</div>
+    <div class="featured-wrap">${featured}${mascot3d('idle', 'mascot-hero')}</div>
   </div>
 </section>
 
@@ -323,7 +328,7 @@ ${posts.map(cardHtml).join('\n')}
     </div>
     <nav class="pagination" id="pager" aria-label="Posts pages" hidden></nav>
     <div class="empty" id="empty" hidden>
-      ${mascot('poses/shrug_open', 'mascot-empty')}
+      ${mascot3d('shrug', 'mascot-empty')}
       <p id="empty-msg">No posts match that search.</p>
       <p class="empty-tip">Try a shorter search or another series.</p>
       <button class="btn btn-ghost" type="button" id="reset">Clear search and filters</button>
@@ -342,7 +347,7 @@ ${seriesCards}
 
 <section id="about" class="section about">
   <div class="wrap about-grid">
-    <div class="about-side"><h2>About</h2>${mascot('crossed', 'mascot-about')}</div>
+    <div class="about-side"><h2>About</h2>${mascot3d('wave', 'mascot-about')}</div>
     <div>
       <p class="about-name">${esc(config.author.name)}</p>
       <p class="about-bio">${esc(config.author.bio)}</p>
@@ -519,7 +524,7 @@ function seriesPage(s, posts) {
     <h1>${esc(s.title)}</h1>
     <div class="rule" aria-hidden="true"></div>
     <p class="lede">${esc(s.description)}</p>
-    ${list.length ? `<div class="grid" data-paginate>\n${list.map(cardHtml).join('\n')}\n</div>\n    <nav class="pagination" data-pager aria-label="Posts pages" hidden></nav>` : `<div class="empty">${mascot('poses/shrug_open', 'mascot-empty')}<p>No posts in this series yet.</p><a class="btn btn-ghost" href="${BASE}#posts">Browse all posts</a></div>`}
+    ${list.length ? `<div class="grid" data-paginate>\n${list.map(cardHtml).join('\n')}\n</div>\n    <nav class="pagination" data-pager aria-label="Posts pages" hidden></nav>` : `<div class="empty">${mascot3d('shrug', 'mascot-empty')}<p>No posts in this series yet.</p><a class="btn btn-ghost" href="${BASE}#posts">Browse all posts</a></div>`}
   </div>
 </section>`;
   return layout({ title: s.title, description: s.description, path: `series/${s.id}/`, body });
@@ -578,7 +583,7 @@ const posts = await loadPosts();
 const skills = await loadSkills();
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
-await cp(path.join(ROOT, 'src', 'assets'), path.join(OUT, 'assets'), { recursive: true });
+await cp(path.join(ROOT, 'src', 'assets'), path.join(OUT, 'assets'), { recursive: true, filter: (src) => !path.basename(src).startsWith('._') });
 // Mascot pet: list every GIF in src/assets/pet so pet.js can pick one at random. Drop new GIFs in and rebuild.
 const petFiles = (await readdir(path.join(ROOT, 'src', 'assets', 'pet')).catch(() => [])).filter((f) => !f.startsWith('.') && /\.gif$/i.test(f)).sort();
 await write('assets/pet/pets.json', JSON.stringify(petFiles));

@@ -15,7 +15,7 @@ if (build.status !== 0) process.exit(build.status ?? 1);
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.xml': 'application/xml',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.xml': 'application/xml', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mp4': 'video/mp4',
 };
 
 http.createServer(async (req, res) => {

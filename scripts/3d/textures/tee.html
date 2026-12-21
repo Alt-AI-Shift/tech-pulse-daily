@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- T-shirt print of the mascot: glowing "AI" chip with ALT / SHIFT keys and circuit traces.
+     Canvas 1400 x 1000 px = 0.28 x 0.20 m on the chest. Rendered to tee.png (transparent) with Playwright. -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; background: transparent; }
+  .c { position: relative; width: 1400px; height: 1000px; font-family: "Avenir Next", "Montserrat", "Helvetica Neue", sans-serif; }
+  .key { position: absolute; top: 330px; width: 240px; height: 300px; border-radius: 34px;
+         background: linear-gradient(180deg, rgba(120,140,152,.62), rgba(70,86,98,.55));
+         border: 4px solid rgba(190,212,222,.38); box-shadow: inset 0 0 26px rgba(160,200,215,.18); }
+  .key b { position: absolute; left: 0; right: 0; text-align: center; color: #d5dee3; font-weight: 600; }
+  .alt { left: 140px; } .alt b { left: 18px; right: auto; width: 120px; }
+  .shift { left: 1020px; } .shift b { left: auto; right: 10px; width: 150px; }
+  .key .t { top: 48px; font-size: 62px; letter-spacing: 1px; }
+  .key .s { top: 150px; font-size: 84px; font-weight: 500; }
+  .panel { position: absolute; left: 325px; top: 48px; width: 750px; height: 760px; box-sizing: border-box;
+           border-radius: 78px; background: radial-gradient(120% 90% at 50% 40%, #0f1c21 0%, #091215 70%);
+           border: 12px solid #5cd9ec;
+           box-shadow: 0 0 16px 3px rgba(80,214,236,.55), 0 0 44px 6px rgba(60,190,220,.2), inset 0 0 30px 4px rgba(80,214,236,.3); }
+  .ai { position: absolute; left: 0; right: 0; top: 92px; text-align: center; font-size: 330px; font-weight: 700; line-height: 1;
+        color: #63dcee; letter-spacing: 4px; text-shadow: 0 0 22px rgba(90,220,240,.75), 0 0 60px rgba(70,200,230,.45); }
+  svg { position: absolute; left: 0; top: 0; }
+</style></head><body>
+<div class="c">
+  <svg width="1400" height="1000" viewBox="0 0 1400 1000" fill="none" stroke="#5cd9ec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 6px rgba(90,220,240,.7))">
+    <!-- circuit traces -->
+    <path d="M380 790 L300 870 L150 870"/><circle cx="140" cy="870" r="12"/>
+    <path d="M460 808 L460 900 L330 980"/><circle cx="322" cy="986" r="12"/>
+    <path d="M1020 790 L1100 870 L1250 870"/><circle cx="1260" cy="870" r="12"/>
+    <path d="M940 808 L940 900 L1070 980"/><circle cx="1078" cy="986" r="12"/>
+    <path d="M610 812 L610 960"/><circle cx="610" cy="972" r="12"/>
+    <path d="M790 812 L790 960"/><circle cx="790" cy="972" r="12"/>
+    <path d="M140 640 L140 760 L60 840"/><path d="M1260 640 L1260 760 L1340 840"/>
+  </svg>
+  <div class="key alt"><b class="t">ALT</b><b class="s">⌥</b></div>
+  <div class="key shift"><b class="t">SHIFT</b><b class="s">⇧</b></div>
+  <div class="panel"><div class="ai">AI</div></div>
+  <svg width="1400" height="1000" viewBox="0 0 1400 1000" fill="none" stroke="#63dcee" stroke-width="9" stroke-linecap="round" style="filter: drop-shadow(0 0 12px rgba(90,220,240,.85))">
+    <g id="sun" transform="translate(700 618)"></g>
+  </svg>
+</div>
+<script>
+  const sun = document.getElementById('sun'), NS = 'http://www.w3.org/2000/svg';
+  const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('r', 34); sun.appendChild(ring);
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M0 -46 C 16 -70, 14 -100, 0 -124 C -14 -100, -16 -70, 0 -46 Z');
+    p.setAttribute('transform', `rotate(${i * 22.5})`); sun.appendChild(p);
+  }
+  for (let i = 0; i < 16; i++) {
+    const d = document.createElementNS(NS, 'circle'); const a = (i + .5) / 16 * Math.PI * 2;
+    d.setAttribute('cx', Math.sin(a) * 136); d.setAttribute('cy', -Math.cos(a) * 136); d.setAttribute('r', 6); d.setAttribute('fill', '#63dcee'); sun.appendChild(d);
+  }
+</script>
+</body></html>

@@ -309,7 +309,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .site-footer { margin-top: 24px; border-top: 1px solid var(--border); background: rgba(16, 39, 22, .92); }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding: 28px 0; color: var(--muted); font-size: .875rem; }
 .foot p { margin: 0; }
-.foot-links { display: flex; gap: 20px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .foot-links a { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .foot-links a:hover { color: var(--text); }
 
@@ -381,17 +381,24 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .mascot { display: block; height: var(--mh, 140px); width: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)); transform-origin: 50% 100%; animation: mascot-in .6s var(--ease) both, mascot-bob 4.8s ease-in-out .6s infinite; }
 @keyframes mascot-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes mascot-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(-.6deg); } }
+.mascot3d { display: block; height: var(--mh, 200px); width: var(--mh, 200px); max-width: none; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); animation: mascot-in .8s var(--ease) both; }
 .featured-wrap { position: relative; width: min(100%, 320px); margin-inline: auto; }
 .mascot-hero { --mh: 170px; position: absolute; left: -118px; bottom: 54px; z-index: 2; }
+.mascot3d.mascot-hero { --mh: 200px; left: -182px; bottom: 16px; }
 .head-mascot { display: flex; align-items: flex-end; gap: 10px; }
 .mascot-present { --mh: 96px; margin-bottom: -2px; }
 .mascot-thumbs { --mh: 96px; margin-bottom: -2px; }
 .about-side { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .mascot-about { --mh: 190px; }
 .mascot-empty { --mh: 130px; margin: 0 auto 12px; animation: mascot-in .5s var(--ease) both; }
+.mascot3d.mascot-empty { --mh: 180px; margin-bottom: 4px; }
+.mascot3d.mascot-about { --mh: 230px; }
 .mascot-projects { --mh: 180px; margin: 28px auto 0; }
 @media (max-width: 860px) {
   .mascot-hero { --mh: 104px; left: auto; right: 10px; bottom: auto; top: -64px; z-index: 0; }
+  .mascot3d.mascot-hero { --mh: 130px; left: auto; right: 4px; bottom: auto; top: -104px; }
+  .mascot3d.mascot-about { --mh: 140px; }
+  .mascot3d.mascot-empty { --mh: 150px; }
   .proj-side { display: flex; flex-direction: column; }
   .mascot-projects { --mh: 110px; order: -1; align-self: flex-end; margin: 0 12px -2px 0; position: relative; z-index: 1; }
   .about-side { flex-direction: row; align-items: flex-end; justify-content: space-between; }
