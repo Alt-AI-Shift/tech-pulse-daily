@@ -161,6 +161,19 @@
     window.addEventListener('resize', () => go(index()));
   }
 
+  /* 3D mascot loop: alpha codec per browser, still poster for reduced motion, paused when off-screen or tab hidden */
+  const loops = $$('video[data-webm]');
+  if (loops.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const safari = /^((?!chrome|chromium|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+    loops.forEach((v) => {
+      v.src = safari ? v.dataset.mov : v.dataset.webm;
+      let visible = false;
+      const sync = () => { if (visible && !document.hidden) v.play().catch(() => {}); else v.pause(); };
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.2 }).observe(v);
+      document.addEventListener('visibilitychange', sync);
+    });
+  }
+
   /* post: copy link */
   const copy = $('[data-copy]');
   if (copy) {

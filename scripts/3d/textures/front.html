@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Front panel texture of the mascot's cardboard monitor box (W:H = 0.40:0.37).
+     Rendered to front.png (2048 x 1894) with Playwright. The hole area is cut away in Blender, so its colour does not matter. -->
+<html><head><style>html,body{margin:0;background:transparent}svg{display:block}</style></head><body>
+<svg width="2048" height="1894" viewBox="0 0 2048 1894" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.32  0 0 0 0 0.28  0 0 0 0.10 0"/>
+    </filter>
+    <filter id="blotch" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0035" numOctaves="2" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.41  0 0 0 0 0.35  0 0 0 0.16 -0.03"/>
+    </filter>
+    <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="4"/>
+    </filter>
+    <radialGradient id="vig" cx="50%" cy="48%" r="72%">
+      <stop offset="70%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#3a3024" stop-opacity="0.10"/>
+    </radialGradient>
+  </defs>
+  <rect width="2048" height="1894" fill="#e2ddd3"/>
+  <rect width="2048" height="1894" filter="url(#blotch)"/>
+  <rect width="2048" height="1894" filter="url(#grain)"/>
+  <rect width="2048" height="1894" fill="url(#vig)"/>
+  <!-- hole (cut away in Blender) -->
+  <rect x="246" y="379" width="1569" height="1174" fill="#0b0a09"/>
+  <g filter="url(#pencil)" fill="none" stroke="#5d5850" stroke-width="7" stroke-linecap="round">
+    <!-- small dial -->
+    <circle cx="1612" cy="1714" r="52"/>
+    <line x1="1612" y1="1714" x2="1644" y2="1676"/>
+    <!-- big dial -->
+    <circle cx="1829" cy="1699" r="80"/>
+    <circle cx="1829" cy="1699" r="9" fill="#5d5850" stroke="none"/>
+    <line x1="1829" y1="1699" x2="1868" y2="1636"/>
+    <g id="ticks"></g>
+  </g>
+  <script>
+    const g = document.getElementById('ticks');
+    for (let i = 0; i < 20; i++) {
+      const a = i / 20 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', 1829 + c * 93); l.setAttribute('y1', 1699 + s * 93);
+      l.setAttribute('x2', 1829 + c * 109); l.setAttribute('y2', 1699 + s * 109);
+      g.appendChild(l);
+    }
+  </script>
+</svg>
+</body></html>
