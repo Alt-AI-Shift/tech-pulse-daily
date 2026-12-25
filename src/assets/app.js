@@ -12,14 +12,28 @@
   /* run once a view transition ends, including when the browser skips it */
   const after = (transition, done) => transition.finished.then(done, done);
 
-  /* mobile nav */
+  /* smooth scrolling starts after the first jump to #section is done, so arriving from another page does not scroll past everything */
+  window.addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('glide')));
+
+  /* mobile menu. It is not a dialog, so focus is not trapped: moving on with Tab closes it.
+     So do Escape, a tap anywhere outside, and growing the window to the desktop layout. */
   const toggle = $('.nav-toggle');
   const nav = $('#site-nav');
   if (toggle && nav) {
-    const set = (open) => { nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); };
-    toggle.addEventListener('click', () => set(!nav.classList.contains('open')));
-    nav.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { set(false); toggle.focus(); } });
+    const header = toggle.closest('header');
+    const isOpen = () => nav.classList.contains('open');
+    const set = (open) => {
+      nav.classList.toggle('open', open);
+      if (open) nav.scrollTop = 0;
+      document.documentElement.classList.toggle('menu-open', open); // dims the page and stops it scrolling
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', () => set(!isOpen()));
+    /* the dimmed page is a pseudo-element of the header, so taps outside the menu land here too */
+    header.addEventListener('click', (e) => { if (isOpen() && !toggle.contains(e.target) && (!nav.contains(e.target) || e.target.closest('a'))) set(false); });
+    header.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !nav.contains(e.relatedTarget) && e.relatedTarget !== toggle) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { set(false); toggle.focus(); } });
+    matchMedia('(min-width: 861px)').addEventListener('change', () => set(false));
   }
 
   /* search: every post, project and skill, including article text. The index loads the first time it is opened. */
@@ -143,17 +157,15 @@
     return { open };
   })();
 
-  /* projects: collapsible list on mobile, highlight current */
-  const ptoggle = $('.proj-toggle');
-  const plist = $('#proj-list');
-  if (ptoggle && plist) {
-    const setP = (open) => { plist.classList.toggle('open', open); ptoggle.setAttribute('aria-expanded', String(open)); };
-    ptoggle.addEventListener('click', () => setP(!plist.classList.contains('open')));
-    plist.addEventListener('click', (e) => { if (e.target.closest('a')) setP(false); });
-    const mark = () => $$('a', plist).forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === location.hash)));
-    window.addEventListener('hashchange', mark);
-    mark();
-  }
+  /* skills: copy an install command */
+  $$('[data-copy-cmd]').forEach((button) => {
+    const text = $('code', button.closest('.cmd')).textContent;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      button.textContent = await navigator.clipboard.writeText(text).then(() => 'Copied', () => 'Copy failed');
+      setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+    });
+  });
 
   /* pagination: 6 cards per page. Without JS every card stays visible. */
   const PAGE_SIZE = 6;
