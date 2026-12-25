@@ -22,125 +22,179 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { set(false); toggle.focus(); } });
   }
 
-  /* search: every post, project and skill, including article text. The index loads the first time it is opened. */
+  /* the page head turns smooth scrolling off, so Back goes straight to the old position and not on a ride from the top */
+  const smoothAgain = () => setTimeout(() => { document.documentElement.style.scrollBehavior = ''; }, 300);
+  if (document.readyState === 'complete') smoothAgain(); else window.addEventListener('load', smoothAgain, { once: true });
+
+  /* search: every post, project and skill, including article text. The index loads the first time it is opened.
+     Matching is in search.js; this part is the dialog. */
   const finder = (() => {
+    const { make: makeIndex, mark } = window.tpdSearch;
     const opener = $('.search-open');
     const base = document.body.dataset.base;
-    let box, input, list, note, index, hits = [], sel = 0;
+    const LIMIT = 12;
+    let box, input, list, note, topics, said, index, hits = [], sel = 0, sayTimer = 0;
 
-    const load = () => (index ??= fetch(opener.dataset.index).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { index = null; throw e; }));
-    const words = (s) => s.toLowerCase().split(/[\s-]+/).filter(Boolean);
-    const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const load = () => (index ??= fetch(opener.dataset.index).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((items) => ({ items, ...makeIndex(items) })).catch((e) => { index = null; throw e; }));
     /* text with the search words marked, built from text nodes so nothing is parsed as HTML */
-    const marked = (text, terms) => {
-      if (!terms.length) return [text];
-      return text.split(new RegExp(`(${terms.map(escRe).join('|')})`, 'gi')).map((part, i) => (i % 2 ? make('mark', { textContent: part }) : part));
-    };
+    const marked = (text, terms) => mark(text, terms).map(([piece, hit]) => (hit ? make('mark', { textContent: piece }) : piece));
+    const short = (text) => { const t = text.trim(); return t.length > 40 ? `${t.slice(0, 40)}…` : t; };
+    /* what a screen reader hears: once, after typing stops */
+    const say = (text) => { clearTimeout(sayTimer); sayTimer = setTimeout(() => { said.textContent = text; }, 700); };
 
-    /* every word must appear somewhere; a title match counts most, body text least */
-    const rank = (item, terms) => {
-      const fields = [[item.title, 12], [item.tags.replace(/-/g, ' '), 7], [(item.sections || []).map((s) => s[1]).join(' '), 5], [item.sum, 4], [item.group, 3], [item.text, 1]];
-      let total = 0;
-      for (const t of terms) {
-        let best = 0;
-        for (const [text, weight] of fields) {
-          const at = text.toLowerCase().replace(/-/g, ' ').indexOf(t);
-          if (at >= 0) best = Math.max(best, weight + (at === 0 || /\W/.test(text[at - 1]) ? weight / 2 : 0));
-        }
-        if (!best) return 0;
-        total += best;
-      }
-      return total;
-    };
-    const describe = (item, terms) => {
-      const has = (s) => terms.some((t) => s.toLowerCase().includes(t));
-      if (!terms.length || has(item.title) || has(item.sum)) return { text: item.sum };
-      const section = (item.sections || []).find((s) => has(s[1]));
-      if (section) return { text: `Section: ${section[1]}`, hash: `#${section[0]}` };
-      const at = Math.min(...terms.map((t) => item.text.toLowerCase().indexOf(t)).filter((n) => n >= 0));
-      if (!Number.isFinite(at)) return { text: item.sum };
-      const from = Math.max(0, item.text.lastIndexOf(' ', Math.max(0, at - 40)));
-      return { text: `${from ? '…' : ''}${item.text.slice(from, at + 110).trim()}…` };
-    };
-
-    const select = (n) => {
+    const select = (n, byKey) => {
       if (!hits.length) return;
       sel = (n + hits.length) % hits.length;
       [...list.children].forEach((li, i) => li.firstChild.setAttribute('aria-selected', String(i === sel)));
+      if (!byKey) return;
       list.children[sel].scrollIntoView({ block: 'nearest' });
       input.setAttribute('aria-activedescendant', `hit-${sel}`);
     };
-    const draw = async () => {
+    const row = (it, i, about, terms) => {
+      const post = it.type === 'Post';
+      const a = make('a', { id: `hit-${i}`, href: base + it.url + (about.id ? `#${about.id}` : ''), tabIndex: -1 },
+        it.thumb ? make('img', { src: it.thumb, alt: '', width: 44, height: 55 }) : make('span', { className: 'finder-ph', textContent: it.title[0], ariaHidden: 'true' }),
+        make('span', {},
+          make('small', { className: 'where' }, ...marked([post ? '' : it.type, it.group, it.date].filter(Boolean).join(' · '), terms)),
+          make('strong', {}, ...marked(it.title, terms)),
+          make('span', { id: `hit-${i}-text` },
+            about.heading ? make('small', { className: 'finder-part' }, ...marked(about.heading, terms)) : null,
+            make('small', { className: 'finder-text' }, ...marked(about.text, terms)))));
+      a.setAttribute('role', 'option');
+      a.setAttribute('aria-label', [it.title, it.type, it.group, it.date].filter(Boolean).join(', '));
+      a.setAttribute('aria-describedby', `hit-${i}-text`);
+      const li = make('li', {}, a);
+      li.setAttribute('role', 'presentation');
+      li.style.setProperty('--accent', it.accent);
+      li.addEventListener('pointermove', () => { if (sel !== i) select(i); });
+      return li;
+    };
+    const draw = async (at = 0) => {
       const value = input.value;
-      const terms = words(value);
-      let items;
-      try { items = await load(); } catch { note.textContent = 'Search could not load. Check your connection and type again to retry.'; return; }
+      let ready;
+      try { ready = await load(); } catch {
+        const again = make('button', { type: 'button', textContent: 'Try again' });
+        again.addEventListener('click', () => { note.textContent = 'Loading…'; input.focus(); draw(); });
+        note.replaceChildren('Search could not load. Check your connection. ', again);
+        say('Search could not load. Check your connection.');
+        return;
+      }
       if (value !== input.value) return;
-      hits = terms.length ? items.map((it) => [rank(it, terms), it]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, it]) => it) : items.filter((it) => it.type === 'Post').slice(0, 5);
-      list.replaceChildren(...hits.map((it, i) => {
-        const d = describe(it, terms);
-        const a = make('a', { href: base + it.url + (d.hash || ''), tabIndex: -1 },
-          it.thumb ? make('img', { src: it.thumb, alt: '', width: 44, height: 55 }) : make('span', { className: 'finder-ph', textContent: it.title[0], ariaHidden: 'true' }),
-          make('span', {}, make('small', { className: 'where', textContent: [it.type, it.group, it.date].filter((x) => x && x !== 'Claude skill').join(' · ') }), make('strong', {}, ...marked(it.title, terms)), make('small', {}, ...marked(d.text.length > 150 ? d.text.slice(0, 150).replace(/\s\S*$/, '…') : d.text, terms))));
-        a.id = `hit-${i}`;
-        a.setAttribute('role', 'option');
-        const li = make('li', {}, a);
-        li.setAttribute('role', 'presentation');
-        li.style.setProperty('--accent', it.accent);
-        li.addEventListener('pointermove', () => { if (sel !== i) select(i); });
-        return li;
-      }));
+      const asked = value.trim();
+      const found = asked ? ready.find(value) : { hits: ready.items.filter((it) => it.type === 'Post').slice(0, 5), terms: [] };
+      const total = found.hits.length;
+      hits = found.hits.slice(0, LIMIT);
+      list.replaceChildren(...hits.map((it, i) => row(it, i, ready.about(it, found.terms), found.terms)));
+      list.scrollTop = 0;
       input.removeAttribute('aria-activedescendant');
-      if (hits.length) select(0);
-      note.textContent = !terms.length ? 'Latest posts. Type to search titles, tags and full articles.' : hits.length ? `${hits.length} ${hits.length === 1 ? 'result' : 'results'}.${matchMedia('(pointer: fine)').matches ? ' Arrow keys to move, Enter to open.' : ''}` : `Nothing matches "${value.trim()}". Try one shorter word.`;
+      input.setAttribute('aria-expanded', String(total > 0));
+      const results = total > LIMIT ? `Top ${LIMIT} of ${total} results` : `${total} ${total === 1 ? 'result' : 'results'}`;
+      note.textContent = !asked ? 'Latest posts'
+        : !total ? `Nothing matches “${short(value)}”. Check the spelling or try one of these:`
+        : found.partial ? 'Nothing has all of these words. Closest matches:'
+        : found.fixed ? `Nothing matches “${short(value)}”. Showing ${results.replace(/^Top/, 'the top')} for “${found.fixed}”.`
+        : results;
+      topics.hidden = total > 0;
+      say(asked ? note.textContent + (total ? `. Enter opens ${hits[0].title}` : '') : '');
+      select(at < hits.length ? at : 0, at > 0);
+    };
+    const search = (text) => { input.value = text; input.focus(); draw(); };
+    /* the tags used most, offered when nothing matches */
+    const fillTopics = ({ items }) => {
+      const uses = new Map();
+      for (const it of items) if (it.type === 'Post') for (const t of it.tags.split(' ').filter(Boolean)) uses.set(t, (uses.get(t) ?? 0) + 1);
+      const top = [...uses].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t]) => t.replace(/-/g, ' '));
+      topics.append(...top.map((t) => { const b = make('button', { type: 'button', className: 'chip', textContent: t }); b.addEventListener('click', () => search(t)); return b; }));
     };
     const build = () => {
-      input = make('input', { type: 'search', id: 'finder-q', placeholder: 'Search posts, projects and skills', autocomplete: 'off', spellcheck: false });
-      for (const [k, v] of Object.entries({ role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'finder-list', 'aria-autocomplete': 'list', 'aria-label': 'Search posts, projects and skills', enterkeyhint: 'go' })) input.setAttribute(k, v);
-      list = make('ul', { className: 'finder-list', id: 'finder-list' });
+      input = make('input', { type: 'search', id: 'finder-q', placeholder: 'Search the site', autocomplete: 'off', spellcheck: false, maxLength: 100 });
+      for (const [k, v] of Object.entries({ role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'finder-list', 'aria-autocomplete': 'list', 'aria-label': 'Search posts, projects and skills', autocapitalize: 'off', enterkeyhint: 'go' })) input.setAttribute(k, v);
+      list = make('ul', { className: 'finder-list', id: 'finder-list', tabIndex: -1 });
       list.setAttribute('role', 'listbox');
       list.setAttribute('aria-label', 'Results');
       note = make('p', { className: 'finder-note', textContent: 'Loading…' });
-      note.setAttribute('role', 'status');
+      topics = make('div', { className: 'chips finder-topics', hidden: true });
+      topics.setAttribute('role', 'group');
+      topics.setAttribute('aria-label', 'Popular topics');
+      load().then(fillTopics).catch(() => {});
+      said = make('p', { className: 'visually-hidden' });
+      said.setAttribute('role', 'status');
       const close = make('button', { type: 'button', textContent: 'Close' });
       const top = make('div', { className: 'finder-top' }, input, close);
       top.prepend($('svg', opener).cloneNode(true));
-      box = make('dialog', { className: 'finder' }, top, list, note);
+      const keys = make('p', { className: 'finder-keys', ariaHidden: 'true', innerHTML: '<kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> open <kbd>Esc</kbd> close' });
+      box = make('dialog', { className: 'finder' }, top, note, topics, list, keys, said);
       box.setAttribute('aria-label', 'Search');
       close.addEventListener('click', () => box.close());
-      box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('a')) box.close(); });
-      input.addEventListener('input', draw);
+      box.addEventListener('close', () => { clearTimeout(sayTimer); said.textContent = ''; });
+      box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+      list.addEventListener('click', (e) => {
+        const a = e.target.closest('a');
+        if (!a) return;
+        /* a result opened in a new tab: stay here, ready for the next one */
+        if (e.ctrlKey || e.metaKey || e.shiftKey) { input.focus(); return; }
+        box.close();
+        /* remember the search in this history entry, so Back returns to the results */
+        if (a.pathname !== location.pathname) try { history.replaceState({ ...history.state, find: { q: input.value, at: sel } }, ''); } catch {}
+      });
+      list.addEventListener('auxclick', () => input.focus());
+      input.addEventListener('input', () => draw());
       input.addEventListener('keydown', (e) => {
+        /* Enter and Escape belong to the input method while it is composing. Safari reports that as key code 229. */
+        if (e.isComposing || e.keyCode === 229) return;
         /* a search box uses the first Escape to clear itself; here it should close */
         if (e.key === 'Escape') { e.preventDefault(); box.close(); }
-        if (e.key === 'ArrowDown') { e.preventDefault(); select(sel + 1); }
-        if (e.key === 'ArrowUp') { e.preventDefault(); select(sel - 1); }
-        if (e.key === 'Enter' && hits[sel]) { e.preventDefault(); list.children[sel].firstChild.click(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); select(sel + 1, true); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); select(sel - 1, true); }
+        if (e.key === 'Enter' && hits[sel]) { e.preventDefault(); list.children[sel].firstChild.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey })); }
       });
       document.body.append(box);
     };
-    const open = (value = '') => {
+    const open = (value = '', at = 0) => {
       if (!box) build();
       if (box.open) return;
       input.value = value;
       box.showModal();
       input.focus();
       input.select();
-      draw();
+      draw(at);
+    };
+    /* Back from a result: show the search again, once */
+    const reopen = () => {
+      const last = history.state?.find;
+      if (!last) return;
+      try { history.replaceState({ ...history.state, find: undefined }, ''); } catch {}
+      open(last.q, last.at);
     };
     if (window.HTMLDialogElement) {
-      $$('[data-search-open]').forEach((b) => { b.hidden = false; b.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); open(); }); });
+      $$('[data-search-open]').forEach((b) => {
+        b.hidden = false;
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); open(); });
+        /* a link without JavaScript, a button with it */
+        if (b.matches('a')) {
+          b.setAttribute('role', 'button');
+          b.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); open(); } });
+        }
+      });
       opener.addEventListener('pointerenter', () => load().catch(() => {}), { once: true });
       document.addEventListener('keydown', (e) => {
+        /* browsers send key events without a key when they fill in a form */
+        if (!e.key || e.isComposing || e.altKey) return;
         const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
-        if ((e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+        const combo = e.metaKey || e.ctrlKey;
+        if ((e.key.toLowerCase() === 'k' && combo && !e.shiftKey) || (e.key === '/' && !typing && !combo)) {
           if ($('dialog[open]')) return;
           e.preventDefault();
           open();
         }
       });
+      reopen();
+      window.addEventListener('pageshow', (e) => { if (e.persisted) reopen(); });
     }
-    return { open };
+    /* how many results the full search has and the word it would correct to, for the home filter */
+    const look = (text) => load().then((ready) => { const r = ready.find(text); return { total: r.partial ? 0 : r.hits.length, fixed: r.fixed }; });
+    return { open, look };
   })();
 
   /* projects: collapsible list on mobile, highlight current */
@@ -207,69 +261,122 @@
     };
     let series = 'all';
     let count = cards.length;
+    /* same matching as the search dialog, on the title, tags, series and summary of each card. It does not guess at typos:
+       cards hold few words, so "slack", which is only in an article, would turn into "stack". The full search is asked instead. */
+    const index = window.tpdSearch.make(cards.map((card) => { const [title, tags, group, sum] = card.dataset.search.split('\n'); return { card, title, tags, group, sum }; }));
 
     const showStatus = () => {
       const [from, to] = pager.range();
-      status.textContent = count > PAGE_SIZE ? `Showing ${from}-${to} of ${count} posts` : `${count} ${count === 1 ? 'post' : 'posts'}`;
+      const text = count > PAGE_SIZE ? `Showing ${from}-${to} of ${count} posts` : `${count} ${count === 1 ? 'post' : 'posts'}`;
+      if (status.textContent !== text) status.textContent = text; // the same text again would be read out again
     };
     const emptyMsg = $('#empty-msg');
-    const apply = (keepPage) => {
-      const term = (q.value || '').trim().toLowerCase();
-      const matched = cards.filter((c) => (series === 'all' || c.dataset.series === series) && (!term || c.dataset.search.includes(term)));
+    const emptyTip = $('#empty-tip');
+    const deep = $('#deep');
+    /* keep the filter in the address so it can be shared, and the page number with this history entry.
+       Typing waits for a pause: Safari refuses more than 100 changes in 30 seconds. */
+    let saveTimer = 0;
+    const save = () => {
+      clearTimeout(saveTimer);
+      saveTimer = 0;
+      const url = new URL(location.href);
+      const term = q.value.trim();
+      if (term) url.searchParams.set('q', term); else url.searchParams.delete('q');
+      if (series !== 'all') url.searchParams.set('series', series); else url.searchParams.delete('series');
+      try { history.replaceState({ ...history.state, page: pager.current() }, '', url); } catch {}
+    };
+    /* nothing in the titles and topics: say whether the full search has it */
+    let lookTimer = 0;
+    let meant = ''; // a correction that would give posts
+    let elsewhere = 0; // posts that match the text but sit in another series
+    const lookDeeper = (term) => {
+      clearTimeout(lookTimer);
+      meant = '';
+      deep.hidden = !term;
+      deep.textContent = 'Search full articles';
+      emptyTip.textContent = term ? 'This box looks at titles, topics and summaries. The full search also reads the articles.' : '';
+      if (!term) return;
+      lookTimer = setTimeout(() => finder.look(term).then(({ total: n, fixed }) => {
+        if (q.value.trim() !== term || empty.hidden) return;
+        const better = fixed ? index.find(fixed, { guess: false }) : null;
+        if (better?.hits.length && !better.partial) {
+          meant = fixed;
+          deep.textContent = `Show posts on “${fixed}”`;
+          emptyTip.textContent = `Did you mean “${fixed}”?`;
+          return;
+        }
+        deep.hidden = !n;
+        deep.textContent = `Show ${n} ${n === 1 ? 'result' : 'results'}`;
+        emptyTip.textContent = n ? `The full search found it in ${n === 1 ? 'one other place' : `${n} other places`}.` : 'The full search has nothing either. Check the spelling or try one word.';
+      }).catch(() => {}), 300);
+    };
+    const apply = (toPage = 1) => {
+      const term = q.value.trim();
+      const found = term ? index.find(term, { guess: false }) : null;
+      const hit = new Set(found && !found.partial ? found.hits.map((x) => x.card) : []);
+      const byText = term ? cards.filter((c) => hit.has(c)) : cards;
+      const matched = byText.filter((c) => series === 'all' || c.dataset.series === series);
       cards.forEach((c) => { if (!matched.includes(c)) c.hidden = true; });
+      /* the numbers on the chips follow the text filter */
+      chips.forEach((chip) => {
+        const f = chip.dataset.filter;
+        chip.setAttribute('aria-pressed', String(f === series));
+        $('.count', chip).textContent = f === 'all' ? byText.length : byText.filter((c) => c.dataset.series === f).length;
+      });
       count = matched.length;
       pager.set(matched);
-      if (keepPage > 1) pager.goto(keepPage);
+      if (toPage > 1) pager.goto(toPage);
       showStatus();
       empty.hidden = count !== 0;
-      $('#deep').hidden = !term;
-      /* keep the filter in the address so it can be shared */
-      const url = new URL(location.href);
-      if (term) url.searchParams.set('q', q.value.trim()); else url.searchParams.delete('q');
-      if (series !== 'all') url.searchParams.set('series', series); else url.searchParams.delete('series');
-      if (url.href !== location.href) history.replaceState(history.state, '', url);
-      emptyMsg.textContent = term ? `No posts match "${q.value.trim()}".` : 'No posts match that filter.';
+      if (count) { clearTimeout(lookTimer); return; }
+      const name = series === 'all' ? '' : ` in ${$(`.chip[data-filter="${series}"]`).firstChild.textContent.trim()}`;
+      emptyMsg.textContent = term ? `No post title or topic${name} matches “${term.length > 40 ? `${term.slice(0, 40)}…` : term}”.` : `No posts${name} yet.`;
+      elsewhere = byText.length;
+      $('#reset').textContent = elsewhere ? 'Show all series' : 'Clear filters';
+      if (!elsewhere) { lookDeeper(term); return; }
+      clearTimeout(lookTimer);
+      deep.hidden = true;
+      emptyTip.textContent = `${elsewhere} ${elsewhere === 1 ? 'post' : 'posts'} in other series ${elsewhere === 1 ? 'does' : 'do'}.`;
     };
-    $('#pager').addEventListener('click', showStatus);
+    $('#pager').addEventListener('click', () => { showStatus(); save(); });
 
     chips.forEach((chip) => chip.addEventListener('click', () => {
       series = chip.dataset.filter;
-      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-      glide(() => apply());
+      glide(() => { apply(); save(); });
     }));
-    q.addEventListener('input', () => apply());
-    $('#deep').addEventListener('click', () => finder.open(q.value.trim()));
-    $('#reset')?.addEventListener('click', () => {
-      q.value = ''; series = 'all';
-      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === 'all')));
-      glide(() => apply());
+    q.addEventListener('input', () => { apply(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); });
+    q.addEventListener('change', save); // leaving the field, for example to follow a link
+    /* the list is already up to date: on a phone, Enter puts the keyboard away */
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && matchMedia('(pointer: coarse)').matches) q.blur(); });
+    deep.addEventListener('click', () => {
+      if (!meant) { finder.open(q.value.trim()); return; }
+      q.value = meant;
+      apply();
+      save();
+      q.focus({ preventScroll: true });
+    });
+    $('#reset').addEventListener('click', () => {
+      if (!elsewhere) q.value = '';
+      series = 'all';
+      glide(() => { apply(); save(); });
+      chips[0].focus({ preventScroll: true }); // the button that had focus is gone now
     });
 
-    /* keep list state (filter, search, page, scroll) when the reader returns from a post */
-    const KEY = 'tpd-home-state';
-    let saved = null;
-    try {
-      const nav = performance.getEntriesByType('navigation')[0];
-      if (nav && nav.type === 'back_forward') saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    } catch {}
-    if (saved) {
-      series = chips.some((c) => c.dataset.filter === saved.series) ? saved.series : 'all';
-      q.value = saved.q || '';
-      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === series)));
-      history.scrollRestoration = 'manual';
-      apply(saved.page);
-      requestAnimationFrame(() => window.scrollTo(0, saved.y || 0));
-    } else {
-      /* ?q=playwright and ?series=tech-news come from tag links and shared addresses */
+    /* The address holds the filter (?q=playwright, ?series=tech-news) and the history entry holds the page number,
+       so Back, Forward, reload and shared links each show the list they belong to. The browser restores the scroll. */
+    const restore = () => {
+      clearTimeout(saveTimer);
       const params = new URLSearchParams(location.search);
-      if (chips.some((c) => c.dataset.filter === params.get('series'))) series = params.get('series');
+      series = chips.some((c) => c.dataset.filter === params.get('series')) ? params.get('series') : 'all';
       q.value = params.get('q') || '';
-      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === series)));
-      apply();
-    }
-    window.addEventListener('pagehide', () => {
-      try { sessionStorage.setItem(KEY, JSON.stringify({ series, q: q.value, page: pager.current(), y: window.scrollY })); } catch {}
-    });
+      apply(history.state?.page);
+    };
+    restore();
+    save();
+    /* an entry without a page number is a new one, made by following a link to a section of this page */
+    window.addEventListener('popstate', () => { if (history.state?.page) restore(); else save(); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) restore(); });
+    window.addEventListener('pagehide', () => { if (saveTimer) save(); });
   }
 
   /* series pages: pagination only */

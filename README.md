@@ -19,7 +19,7 @@ Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, 
 
 ## What readers get
 
-- **Search** (`/` or Ctrl+K): titles, tags and full article text, plus projects and skills. The filter box on the home page can be shared as a link, like `/?q=playwright` or `/?series=tech-news`. Tags on a post link there.
+- **Search** (`/` or Ctrl+K): titles, tags and full article text, plus projects and skills. Small typos are corrected, and a result opens at the section that matched. The filter box on the home page looks at titles, topics and summaries, and can be shared as a link, like `/?q=playwright` or `/?series=tech-news`. Tags on a post link there. Both use `src/assets/search.js`; `tests/search.test.mjs` lists the searches that must keep working.
 - **Slides:** flip through on the card by moving the pointer across the cover, open full screen on the post, and link to one slide with `#slide-3`.
 - **Articles:** list of sections, reading progress, copy buttons on code, related posts.
 - **Share cards:** each post gets a 1200x630 image for LinkedIn and chat previews. The feed carries full articles.
