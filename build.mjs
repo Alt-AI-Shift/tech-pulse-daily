@@ -38,8 +38,13 @@ const petGifs = (await readdir(path.join(assets, 'pet')).catch(() => [])).filter
 const petWebp = (f) => `${path.parse(f).name}.webp`;
 const converted = new Set(petGifs.filter((f) => existsSync(path.join(MEDIA, 'pet', petWebp(f)))));
 await cp(assets, path.join(OUT, 'assets'), { recursive: true, filter: (src) => !path.basename(src).startsWith('._') && !converted.has(path.basename(src)) });
-if (converted.size) await cp(path.join(MEDIA, 'pet'), path.join(OUT, 'assets', 'pet'), { recursive: true });
-await write('assets/pet/pets.json', JSON.stringify(petGifs.map((f) => (converted.has(f) ? petWebp(f) : f))));
+for (const dir of ['pet', 'mascot3d']) if (existsSync(path.join(MEDIA, dir))) await cp(path.join(MEDIA, dir), path.join(OUT, 'assets', dir), { recursive: true });
+// name and pixel size of every clip; a GIF is measured as if it were made 400px wide, like the WebP versions
+await write('assets/pet/pets.json', JSON.stringify(petGifs.map((f) => {
+  if (converted.has(f)) return { src: petWebp(f), ...t.webpSize(path.join(MEDIA, 'pet', petWebp(f))) };
+  const head = readFileSync(path.join(assets, 'pet', f));
+  return { src: f, w: 400, h: Math.round((400 * head.readUInt16LE(8)) / head.readUInt16LE(6)) };
+})));
 
 for (const f of ['og.jpg', 'apple-touch-icon.png']) if (existsSync(path.join(MEDIA, f))) await cp(path.join(MEDIA, f), path.join(OUT, f));
 await write('.nojekyll', '');

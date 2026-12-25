@@ -47,7 +47,7 @@ const titles = new Map();
 for (const [page, { html, ids }] of pages) {
   const bad = (msg) => problems.push(`${page}: ${msg}`);
   const markup = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, (s) => s.slice(0, s.indexOf('>') + 1));
-  const refs = all(markup, /\s(?:href|src|poster|data-webm|data-mov|data-large|data-index)="([^"]*)"/g);
+  const refs = all(markup, /\s(?:href|src|poster|data-poster|data-webm|data-mov|data-large|data-index)="([^"]*)"/g);
   for (const v of all(markup, /\ssrcset="([^"]*)"/g)) refs.push(...v.split(',').map((x) => x.trim().split(' ')[0]));
   for (const v of all(markup, /\sdata-flip="([^"]*)"/g)) refs.push(...v.split(' '));
   refs.push(...all(markup, /property="og:(?:image|url)" content="([^"]*)"/g));
@@ -99,7 +99,7 @@ for (const item of search) {
   checkLink('index.html', BASE + item.url, (msg) => problems.push(`search.json: ${msg}`));
   if (item.thumb) checkLink('index.html', item.thumb, (msg) => problems.push(`search.json: ${msg}`));
 }
-for (const f of await json('assets/pet/pets.json')) if (!fileSet.has(`assets/pet/${f}`)) problems.push(`assets/pet/pets.json: ${f} does not exist`);
+for (const { src } of await json('assets/pet/pets.json')) if (!fileSet.has(`assets/pet/${src}`)) problems.push(`assets/pet/pets.json: ${src} does not exist`);
 for (const f of files.filter((x) => x.endsWith('.css'))) {
   for (const u of all(await read(f), /url\(\s*["']?([^"')]+)/g)) if (!/^(data:|#)/.test(u)) checkLink(f, u, (msg) => problems.push(`${f}: ${msg}`));
 }

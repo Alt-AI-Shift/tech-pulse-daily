@@ -530,6 +530,7 @@
     $$('.thumb[data-flip]').forEach((thumb) => {
       const img = $('img', thumb);
       const list = thumb.dataset.flip.split(' ');
+      const { srcset } = img;
       let bars = null;
       let at = 0;
       let timer = 0;
@@ -539,6 +540,7 @@
       const show = (n) => {
         if (n === at) return;
         at = n;
+        if (srcset) img.srcset = n ? '' : srcset; // an empty srcset lets src decide
         img.src = list[n];
         if (list[n + 1]) new Image().src = list[n + 1];
         $$('i', bars).forEach((b, i) => b.classList.toggle('on', i === n));
@@ -633,18 +635,37 @@
     mark();
   }
 
-  /* 3D mascot loop: alpha codec per browser, still poster for reduced motion, paused when off-screen or tab hidden */
-  const loops = $$('video[data-webm]');
-  if (loops.length && !reduced.matches) {
-    const safari = /^((?!chrome|chromium|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-    loops.forEach((v) => {
-      v.src = safari ? v.dataset.mov : v.dataset.webm;
-      let visible = false;
-      const sync = () => { if (visible && !document.hidden) v.play().catch(() => {}); else v.pause(); };
-      new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.2 }).observe(v);
-      document.addEventListener('visibilitychange', sync);
-    });
+  /* moving art only runs in view and while someone is there (bg.js sends restchange after a while without input) */
+  const resting = () => document.hidden || document.documentElement.classList.contains('asleep');
+  const cutouts = $$('.mascot');
+  if (cutouts.length && !reduced.matches) {
+    const seen = new IntersectionObserver((list) => list.forEach((e) => e.target.classList.toggle('seen', e.isIntersecting)));
+    cutouts.forEach((m) => seen.observe(m));
+    document.documentElement.classList.add('js-seen');
   }
+
+  /* 3D mascot loop: the poster stays for reduced motion, data saver and slow connections */
+  const loops = $$('video[data-webm]');
+  const net = navigator.connection;
+  const lean = !!net?.saveData || /2g/.test(net?.effectiveType ?? '') || matchMedia('(prefers-reduced-data: reduce)').matches;
+  /* Every browser on Apple's engine needs the HEVC file: it plays the WebM without transparency, on a black box.
+     That includes Chrome on iPhone and the LinkedIn and Instagram in-app browsers, whose user agents do not say Safari. */
+  const apple = /^Apple/.test(navigator.vendor);
+  loops.forEach((v) => {
+    const file = apple ? v.dataset.mov : v.dataset.webm;
+    const type = apple ? 'video/mp4; codecs="hvc1"' : 'video/webm; codecs="vp9"';
+    const plays = !reduced.matches && !lean && v.canPlayType(type);
+    let visible = false;
+    const sync = () => {
+      if (visible && v.dataset.poster) { v.poster = v.dataset.poster; delete v.dataset.poster; }
+      if (!plays) return;
+      if (visible && !resting() && document.readyState === 'complete') { if (!v.src) v.src = file; v.play().catch(() => {}); } else v.pause();
+    };
+    new IntersectionObserver((list) => { visible = list.at(-1).isIntersecting; sync(); }, { threshold: 0.2 }).observe(v);
+    document.addEventListener('visibilitychange', sync);
+    document.addEventListener('restchange', sync);
+    window.addEventListener('load', sync);
+  });
 
   /* post: copy link, or the share sheet on phones that have one (it can copy too) */
   const copy = $('[data-copy]');

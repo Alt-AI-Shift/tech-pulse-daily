@@ -55,7 +55,7 @@ jobs:
         id: images
         with:
           path: .cache/media
-          key: media-${{ hashFiles('scripts/media.mjs', 'scripts/fonts/**', 'package-lock.json', 'site.config.json', 'content/posts/**', 'src/assets/pet/**', 'src/assets/mascot/present.webp') }}
+          key: media-${{ hashFiles('scripts/media.mjs', 'scripts/fonts/**', 'package-lock.json', 'site.config.json', 'content/posts/**', 'src/assets/pet/**', 'src/assets/mascot3d/**', 'src/assets/mascot/present.webp') }}
           restore-keys: media-
       # Images from an older run may show old slides, so they only stay when this step can bring them up to date.
       - name: Make small images

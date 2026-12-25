@@ -43,7 +43,7 @@ test('check finds every planted fault', (t) => {
     [swap('search.json', 'posts/a-post/', 'posts/gone/'), /gone.*does not exist/],
     [swap('search.json', '[', '{'), /does not parse/],
     [swap('assets/style.css', 'fonts/sora-latin.woff2', 'fonts/gone.woff2'), /gone\.woff2.*does not exist/],
-    [swap('assets/pet/pets.json', '["', '["gone.gif","'), /gone\.gif does not exist/],
+    [swap('assets/pet/pets.json', '[{', '[{"src":"gone.gif"},{'), /gone\.gif does not exist/],
     [swap('index.html', /href="\/blog\/posts\/a-post\/"/g, 'href="/blog/"'), /index\.html: does not list posts\//],
     [cut('posts/a-post/slides/01.png'), /damaged/],
     [cut('assets/mascot/wave.webp'), /damaged/],

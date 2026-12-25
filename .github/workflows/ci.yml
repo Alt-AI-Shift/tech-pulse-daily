@@ -29,7 +29,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .cache/media
-          key: media-${{ hashFiles('scripts/media.mjs', 'scripts/fonts/**', 'package-lock.json', 'site.config.json', 'content/posts/**', 'src/assets/pet/**', 'src/assets/mascot/present.webp') }}
+          key: media-${{ hashFiles('scripts/media.mjs', 'scripts/fonts/**', 'package-lock.json', 'site.config.json', 'content/posts/**', 'src/assets/pet/**', 'src/assets/mascot3d/**', 'src/assets/mascot/present.webp') }}
           restore-keys: media-
       - run: npm test
       # Same path prefix as the live site, so wrong links show up here
