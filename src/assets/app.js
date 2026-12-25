@@ -41,7 +41,7 @@
 
   /* search: every post, project and skill, including article text. The index loads the first time it is opened.
      Matching is in search.js; this part is the dialog. */
-  const finder = (() => {
+  const finder = window.tpdSearch && (() => {
     const { make: makeIndex, mark } = window.tpdSearch;
     const opener = $('.search-open');
     const base = document.body.dataset.base;
@@ -93,6 +93,7 @@
         return;
       }
       if (value !== input.value) return;
+      if (!topics.childElementCount) fillTopics(ready);
       const asked = value.trim();
       const found = asked ? ready.find(value) : { hits: ready.items.filter((it) => it.type === 'Post').slice(0, 5), terms: [] };
       const total = found.hits.length;
@@ -129,7 +130,6 @@
       topics = make('div', { className: 'chips finder-topics', hidden: true });
       topics.setAttribute('role', 'group');
       topics.setAttribute('aria-label', 'Popular topics');
-      load().then(fillTopics).catch(() => {});
       said = make('p', { className: 'visually-hidden' });
       said.setAttribute('role', 'status');
       const close = make('button', { type: 'button', textContent: 'Close' });
@@ -140,7 +140,10 @@
       box.setAttribute('aria-label', 'Search');
       close.addEventListener('click', () => box.close());
       box.addEventListener('close', () => { clearTimeout(sayTimer); said.textContent = ''; });
-      box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
+      /* a tap outside closes it, but not a text selection that was dragged out of the box */
+      let outside = false;
+      box.addEventListener('pointerdown', (e) => { outside = e.target === box; });
+      box.addEventListener('click', (e) => { if (outside && e.target === box) box.close(); });
       list.addEventListener('click', (e) => {
         const a = e.target.closest('a');
         if (!a) return;
@@ -277,7 +280,8 @@
     let count = cards.length;
     /* same matching as the search dialog, on the title, tags, series and summary of each card. It does not guess at typos:
        cards hold few words, so "slack", which is only in an article, would turn into "stack". The full search is asked instead. */
-    const index = window.tpdSearch.make(cards.map((card) => { const [title, tags, group, sum] = card.dataset.search.split('\n'); return { card, title, tags, group, sum }; }));
+    const index = window.tpdSearch?.make(cards.map((card) => { const [title, tags, group, sum] = card.dataset.search.split('\n'); return { card, title, tags, group, sum }; }));
+    if (!index) q.closest('.search').hidden = true; // search.js did not load
 
     const showStatus = () => {
       const [from, to] = pager.range();
@@ -325,7 +329,7 @@
       }).catch(() => {}), 300);
     };
     const apply = (toPage = 1) => {
-      const term = q.value.trim();
+      const term = index ? q.value.trim() : '';
       const found = term ? index.find(term, { guess: false }) : null;
       const hit = new Set(found && !found.partial ? found.hits.map((x) => x.card) : []);
       const byText = term ? cards.filter((c) => hit.has(c)) : cards;
@@ -396,8 +400,12 @@
   /* series pages: pagination only */
   const sgrid = $('[data-paginate]');
   if (sgrid) {
-    const pager = makePager($('[data-pager]'), sgrid.closest('section'));
+    const nav = $('[data-pager]');
+    const pager = makePager(nav, sgrid.closest('section'));
     pager.set($$('.card', sgrid));
+    /* the page number stays with this history entry, so Back returns to it */
+    if (history.state?.page > 1) pager.goto(history.state.page);
+    nav.addEventListener('click', () => { try { history.replaceState({ ...history.state, page: pager.current() }, ''); } catch {} });
   }
 
   /* post: slides. The same swipe strip is used on the page and full screen.
@@ -408,13 +416,17 @@
     let at = 0;
     let width = track.clientWidth;
     let moving = false; // scrolling because go() asked for it, not because the reader swiped
+    const ends = () => {
+      prev.setAttribute('aria-disabled', String(at === 0));
+      next.setAttribute('aria-disabled', String(at === last));
+    };
     const set = (n) => {
       if (n === at) return;
       at = n;
-      prev.setAttribute('aria-disabled', String(n === 0));
-      next.setAttribute('aria-disabled', String(n === last));
+      ends();
       changed(n);
     };
+    ends();
     const arrived = () => Math.abs(track.scrollLeft - at * track.clientWidth) < 8;
     const go = (n, smooth = true) => {
       set(clamp(n));
@@ -499,7 +511,8 @@
           link.textContent = await copyText(url.href) ? 'Link copied' : 'Copy failed';
         });
         close.addEventListener('click', () => box.close());
-        wide.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG') box.close(); });
+        /* detail > 1: the second half of the double click that opened it */
+        wide.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG' && e.detail < 2) box.close(); });
         box.addEventListener('close', () => {
           slides.go(big.at, false);
           if (history.state?.slides) history.back();
@@ -513,8 +526,8 @@
         big.go(slides.at, false);
         if (!history.state?.slides) history.pushState({ ...history.state, slides: true }, '');
       };
-      if (history.state?.slides) history.replaceState(null, ''); // reloaded while full screen
-      window.addEventListener('popstate', () => { if (history.state?.slides) open(); else if (box?.open) box.close(); });
+      if (history.state?.slides) open(); // reloaded while full screen
+      window.addEventListener('popstate', () => { if (!history.state?.slides) { if (box?.open) box.close(); } else if (!$('dialog[open]')) open(); });
       expand.hidden = false;
       expand.addEventListener('click', open);
       track.addEventListener('click', open);
