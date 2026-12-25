@@ -166,17 +166,20 @@
       items.forEach((c, i) => { c.hidden = Math.floor(i / PAGE_SIZE) + 1 !== page; });
       el.hidden = pages <= 1;
       if (pages <= 1) { el.innerHTML = ''; return; }
-      const btn = (label, n, opts = {}) => `<button type="button" class="page-btn${opts.current ? ' current' : ''}" data-page="${n}"${opts.current ? ' aria-current="page"' : ''}${opts.disabled ? ` aria-disabled="true" aria-describedby="status" title="${opts.why}"` : ''} aria-label="${opts.aria || 'Page ' + n}">${label}</button>`;
+      const btn = (label, n, opts = {}) => `<button type="button" class="page-btn${opts.current ? ' current' : ''}" data-page="${n}"${opts.current ? ` aria-current="page" data-of="${pages}"` : ''}${opts.disabled ? ` aria-disabled="true"${$('#status') ? ' aria-describedby="status"' : ''} title="${opts.why}"` : ''} aria-label="${opts.aria || 'Page ' + n}">${label}</button>`;
       let html = btn('Previous', page - 1, { disabled: page === 1, aria: 'Previous page', why: 'You are on the first page' });
       for (let n = 1; n <= pages; n++) html += btn(n, n, { current: n === page });
       html += btn('Next', page + 1, { disabled: page === pages, aria: 'Next page', why: 'You are on the last page' });
       el.innerHTML = html;
+      el.classList.toggle('many', pages > 3); // phones then show "2 of 5" instead of every number
     };
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-page]');
       if (!b || b.getAttribute('aria-disabled') === 'true') return;
       page = Number(b.dataset.page);
       draw();
+      /* the buttons were just redrawn, so focus would be lost: carry on from the first card of the new page */
+      $('.card-link', items[(page - 1) * PAGE_SIZE])?.focus({ preventScroll: true });
       scrollTo?.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
     });
     return {
@@ -369,32 +372,48 @@
     }
   }
 
-  /* covers: move the pointer across to flip through the slides, leave to return to the first one */
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  /* covers: rest the pointer on one and bars show how many slides there are; move sideways to flip through them.
+     Passing over a card or heading for a click changes nothing, and a slide is only fetched when it is about to show. */
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !navigator.connection?.saveData) {
+    const REST = 120; // ms the pointer holds still before the bars appear
+    const MOVE = 12; // px sideways before the slide changes
     $$('.thumb[data-flip]').forEach((thumb) => {
       const img = $('img', thumb);
       const list = thumb.dataset.flip.split(' ');
       let bars = null;
       let at = 0;
+      let timer = 0;
+      let x = 0; // pointer now
+      let from = null; // where the pointer rested; null until the bars are up
+      let moving = false;
       const show = (n) => {
         if (n === at) return;
         at = n;
         img.src = list[n];
+        if (list[n + 1]) new Image().src = list[n + 1];
         $$('i', bars).forEach((b, i) => b.classList.toggle('on', i === n));
       };
-      thumb.addEventListener('pointerenter', () => {
+      const start = () => {
         if (!bars) {
           bars = make('span', { className: 'flip-bars', ariaHidden: 'true' }, ...list.map((_, i) => make('i', { className: i ? '' : 'on' })));
           thumb.append(bars);
-          list.forEach((src) => { new Image().src = src; });
         }
-        thumb.classList.add('flipping');
-      });
+        from = x;
+        requestAnimationFrame(() => { if (from !== null) thumb.classList.add('flipping'); });
+      };
+      const stop = () => { clearTimeout(timer); from = null; moving = false; show(0); thumb.classList.remove('flipping'); };
       thumb.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        x = e.clientX;
+        if (from === null) { clearTimeout(timer); timer = setTimeout(start, REST); return; }
+        moving ||= Math.abs(x - from) > MOVE;
+        if (!moving) return;
         const r = thumb.getBoundingClientRect();
-        show(Math.max(0, Math.min(list.length - 1, Math.floor(((e.clientX - r.left) / r.width) * list.length))));
+        show(Math.max(0, Math.min(list.length - 1, Math.floor(((x - r.left) / r.width) * list.length))));
       });
-      thumb.addEventListener('pointerleave', () => { show(0); thumb.classList.remove('flipping'); });
+      thumb.addEventListener('pointerleave', stop);
+      /* back to the cover before the page changes: the post opens on slide 1, and the cover grows into it */
+      thumb.addEventListener('click', stop);
     });
   }
 
