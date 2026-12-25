@@ -1,0 +1,7 @@
+Fewer custom agents. More skills. One general agent plus a folder of know-how.
+One agent. Many skills. 1 general agent, skills on top, thousands of skills in 5 weeks, used as playbooks by Fortune 100 firms.
+A skill is just a folder. Folder tree: pdf-processing holds SKILL.md (required), scripts, references and assets.
+Load only what you need. Level 1: name and description, about 100 tokens. Level 2: SKILL.md body, under 5K tokens. Level 3: files, 0 tokens until read.
+Agents are not dead. The model is the processor, the agent runtime is the operating system, skills are the applications.
+Structure it properly. One skill, one job. Sell it in the description. Keep the body lean. Script the repeat work.
+Stop rebuilding. Start packaging. Build one general agent, package each repeat job as a folder, keep descriptions sharp.

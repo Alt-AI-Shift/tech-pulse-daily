@@ -19,6 +19,7 @@ Poses (all seamless loops at 24 fps):
 With --frame it renders one still to DIR/still.png. Without it, it renders the loop as RGBA PNGs
 DIR/f_0001.png ... Then encode with ffmpeg (NAME = the pose):
   ffmpeg -framerate 24 -i DIR/f_%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 32 -auto-alt-ref 0 NAME-loop.webm
+  ffmpeg -framerate 24 -i DIR/f_%04d.png -vf scale=400:400:flags=lanczos -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 38 -auto-alt-ref 0 NAME-loop-400.webm   (the one the site plays)
   ffmpeg -framerate 24 -i DIR/f_%04d.png -c:v hevc_videotoolbox -alpha_quality 0.75 -b:v 900k -tag:v hvc1 -pix_fmt bgra NAME-loop.mov
   ffmpeg -i DIR/f_0001.png -vf scale=400:400 -compression_level 9 NAME-poster.png
 Output goes in src/assets/mascot3d/.

@@ -9,7 +9,7 @@ Covers tips **02, 03, 14, 15, 17, 44, 49** from `docs/design-principles.md`. All
 
 ## How to evaluate
 
-1. Find every form and field in scope: `<input>`, `<select>`, `<textarea>`, form components in JS, and templates in `build.mjs`.
+1. Find every form and field in scope: `<input>`, `<select>`, `<textarea>`, form components in JS, and templates in `lib/templates.mjs`.
 2. For each field, check 02 (label), then the tips that fit its type: password - 14, mixed required/optional - 15, dates/phones/IDs - 17, label inside field - 44, code boxes - 49. Then 03 (errors).
 3. If there are no fields, mark every tip N/A.
 

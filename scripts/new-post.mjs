@@ -1,10 +1,11 @@
 // Scaffold a new post. Usage: npm run new -- my-post-slug
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT as root, config } from '../lib/context.mjs';
+import { PLACEHOLDER, PLACEHOLDER_TEXT } from '../lib/content.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const slug = (process.argv[2] || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+// "My Été post" becomes my-ete-post
+const slug = process.argv.slice(2).join(' ').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
 if (!slug) {
   console.error('Give a slug. Example: npm run new -- ai-hallucinations-in-testing');
   process.exit(1);
@@ -14,19 +15,21 @@ const dir = path.join(root, 'content', 'posts', slug);
 try { await access(dir); console.error(`Already exists: ${dir}`); process.exit(1); } catch {}
 
 await mkdir(path.join(dir, 'slides'), { recursive: true });
-const today = new Date().toISOString().slice(0, 10);
+const now = new Date(); // the day where you are, not in UTC
+const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 await writeFile(path.join(dir, 'post.md'), `---
-title: Your post title
+title: ${PLACEHOLDER.title}
 date: ${today}
-series: salesforce-qa-ai
-tags: [salesforce, qa, ai]
-summary: One or two sentences shown on the post card and in link previews.
+series: ${config.series[0].id} # one of: ${config.series.map((s) => s.id).join(', ')}
+tags: [qa, ai]
+summary: ${PLACEHOLDER.summary}
+draft: false
 linkedin:
 instagram:
 youtube:
 ---
 
-Paste the LinkedIn caption or write the full article here.
+${PLACEHOLDER_TEXT}
 
 ## A heading
 

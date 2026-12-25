@@ -1,0 +1,7 @@
+Fix Claude's sound effects. Claude can't hear, so its sounds land in the wrong place at the wrong level. 3 free tools fix it.
+Why Claude's SFX sound off. Claude can't hear, wrong place, wrong level, sounds fake.
+Earshot gives Claude ears. Two install commands. Hears loudness, finds silent cuts, makes sounds, CPU only.
+Real SFX: every sound on the exact frame. 1. Install the skill. 2. Link your sound library. 3. Ask Claude.
+Openverse: millions of real sounds. 5M+ openly licensed audio clips, $0, CC0 filter, one credits file.
+One workflow, four moves. Find with Openverse, place with Real SFX, check with Earshot, fill gaps with Earshot.
+Stop guessing. Start hearing. Links to Earshot, Real SFX and Openverse.

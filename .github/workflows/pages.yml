@@ -1,5 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Every step before "Upload" either works, falls back to something safe, or stops the run.
+# When the run stops, the live site stays exactly as it was.
+
 on:
   push:
     branches: [main]
@@ -23,32 +26,81 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 20
-      - uses: actions/configure-pages@v5
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/configure-pages@v6
         id: pages
-      - name: Sync skills from skills repo (keeps committed snapshot if it fails)
-        run: node scripts/sync-skills.mjs || echo "Skills sync failed, using content/skills.json"
+      # The list from the last good sync. The committed content/skills.json can be older than what is live.
+      - uses: actions/cache@v6
+        with:
+          path: .cache/skills
+          key: skills-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: skills-
+      - name: Sync skills from skills repo
+        run: node scripts/sync-skills.mjs || echo "::warning::Skills sync failed, so the skills page keeps its last good list"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build site
-        run: node build.mjs
+      # Small images are optional: without them the pages use the original files.
+      - name: Install image tools
+        run: npm ci
+        continue-on-error: true
+      - uses: actions/cache@v6
+        id: images
+        with:
+          path: .cache/media
+          key: media-${{ hashFiles('scripts/media.mjs', 'scripts/fonts/**', 'package-lock.json', 'site.config.json', 'content/posts/**', 'src/assets/pet/**', 'src/assets/mascot3d/**', 'src/assets/mascot/present.webp') }}
+          restore-keys: media-
+      # Images from an older run may show old slides, so they only stay when this step can bring them up to date.
+      - name: Make small images
+        run: |
+          if node -e "import('sharp').catch(() => process.exit(1))"; then
+            node scripts/media.mjs && exit 0
+            if [ $? -eq 2 ]; then
+              echo "::error::A slide or mascot clip is damaged, see the list above. The live site stays as it was."
+              exit 1
+            fi
+            rm -rf .cache/media # the saved images may be damaged, so make them all again
+            node scripts/media.mjs && exit 0
+          elif [ "$SAME_SOURCES" = "true" ]; then
+            echo "::warning::Image tools are missing. Using the images made earlier from these same files."
+            exit 0
+          fi
+          echo "::warning::Small images could not be made. Using the original files."
+          rm -rf .cache/media
+        env:
+          SAME_SOURCES: ${{ steps.images.outputs.cache-hit }}
+      # A broken post stops at the build. The check stops broken pages. One retry without the cache covers damaged images.
+      - name: Build and check
+        run: |
+          node build.mjs
+          node scripts/check.mjs && exit 0
+          echo "::warning::The check failed. Trying once more with new images."
+          rm -rf .cache/media
+          node scripts/media.mjs || rm -rf .cache/media
+          node build.mjs
+          node scripts/check.mjs
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           SITE_BASE: ${{ steps.pages.outputs.base_path }}/
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

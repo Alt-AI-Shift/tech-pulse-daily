@@ -9,7 +9,7 @@ Covers tips **57** to **60** from `docs/design-principles.md`. All four are abou
 
 ## How to evaluate
 
-1. Read the generated HTML structure (`build.mjs` templates) and the CSS for headings, `font-size`, `font-weight`, button classes and accent colors.
+1. Read the generated HTML structure (`lib/templates.mjs` templates) and the CSS for headings, `font-size`, `font-weight`, button classes and accent colors.
 2. If a browser is available, load the key pages at 400px and 1200px and read `getComputedStyle` for `h1..h6`, `p`, `.btn*`. Take a screenshot of the first screen and say what draws the eye first.
 3. Tips 59 and 60 are partly visual. Report anything you could not measure as "judgment, not verified".
 4. If the scope has no rendered content, mark all four N/A.

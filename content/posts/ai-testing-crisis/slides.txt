@@ -1,0 +1,8 @@
+AI is making your testers dumber. Over-reliance on AI is eroding QA skills. What is happening and how to stop it.
+The cognitive offload trap. Cognitive offloading, cognitive laziness, juniors hit hardest, the feedback loop.
+Skills are free-falling. Test design seen as essential: 63% to 30%. Programming: 50% to 31%.
+Trusting machines too much. The Bainbridge irony, over-familiar testers, under-familiar testers, and the net result.
+AI creates new bugs teams miss. AI incidents up 56% in 2024. Hallucination testing, bias evaluation, data drift, guardrail testing.
+When AI replaces all testers. A company replaced its entire QA team with AI and lost $6,000,000.
+How to stay sharp. Augment, don't abdicate. Deliberate practice, validate AI output, learn AI failure modes, own decision points.
+AI doesn't make bad testers. Blind trust does.

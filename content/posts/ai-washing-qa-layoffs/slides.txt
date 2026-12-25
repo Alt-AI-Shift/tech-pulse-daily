@@ -1,0 +1,7 @@
+3 things squeezing QA. AI is not #1. 142,393 job cuts cited AI, 1% of laid-off workers agree.
+The claim vs the data. 142,393 US job cuts cited AI in 2026, 21% of all announced cuts. 1% of laid-off workers say AI played a role.
+Number 3: use AI, go faster. 84% of developers use or plan to use AI tools, 33% trust that the output is accurate.
+Number 2: the code flood. 76% more code per developer each month, 1.7 times more issues in AI-written pull requests.
+Number 1: budget cuts in an AI costume. The money moves, not the person. Economists call it lazy. Hiring is up 25%.
+Bonus twist: skip AI, risk more. 3 times the layoff risk for tech workers who use AI less than monthly, 18% vs 6%.
+Test the AI, too. Use AI weekly, test AI-written code harder, ask: is this AI, or just budget?

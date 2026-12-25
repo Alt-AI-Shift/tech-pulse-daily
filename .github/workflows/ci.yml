@@ -1,0 +1,40 @@
+name: Check
+
+# Safe for pull requests from forks: read-only access and no secrets.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Same key as pages.yml, so a pull request starts from the images of the live site
+      - uses: actions/cache@v6
+        with:
+          path: .cache/media
+          key: media-${{ hashFiles('scripts/media.mjs', 'scripts/fonts/**', 'package-lock.json', 'site.config.json', 'content/posts/**', 'src/assets/pet/**', 'src/assets/mascot3d/**', 'src/assets/mascot/present.webp') }}
+          restore-keys: media-
+      - run: npm test
+      # Same path prefix as the live site, so wrong links show up here
+      - name: Build and check
+        run: npm run build && npm run check
+        env:
+          SITE_URL: https://example.com/tech-pulse-daily
+          SITE_BASE: /tech-pulse-daily/
