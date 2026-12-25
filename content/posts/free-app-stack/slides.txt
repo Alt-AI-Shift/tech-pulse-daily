@@ -1,0 +1,7 @@
+Your whole app stack costs $0. 6 free tools, $0 per month, 1 upgrade.
+Build with AI, save to GitHub. AI assistant, VS Code and GitHub, all free. Read every AI diff before you commit it.
+Host it free on Vercel. Git push to deploy, preview links, HTTPS included. The Hobby plan is for personal, non-commercial use.
+Store data free on Supabase. 500 MB database, 50K monthly active users, 2 active projects, pauses after 7 days with no activity.
+Test it like a tester. Playwright, GitHub Actions and Sentry, all free. Start small.
+Pay for one thing: Pro AI. Free AI and Pro AI compared, $20 a month.
+Stop waiting. Ship your app. Build with AI, host on Vercel, store on Supabase, test with Playwright, watch errors with Sentry.

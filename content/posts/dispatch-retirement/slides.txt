@@ -1,0 +1,7 @@
+Claude is retiring Dispatch. It turns off in stages from Dec 7. How to keep your memory, chats and scheduled tasks.
+Dispatch turns off in stages. Dec 7: stages begin. 7 days: a banner shows first. 30 days: copy and download stay. Remote control for Claude Code is not affected.
+What replaces Dispatch. New projects, in beta: from your phone and on your computer.
+Keep your memory and chats. Copy to project, or download files. Both include memory, chat history and task list.
+What stops when it turns off. Messaging, phone pairing, notifications, local tasks. Cloud tasks keep running.
+Your action plan. 1. Check your scheduled tasks. 2. Copy or download your data. 3. Start a new project.
+Stay ahead, stay prepared. Export your Dispatch memory and chats while the window is open.

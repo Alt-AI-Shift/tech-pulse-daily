@@ -1,0 +1,8 @@
+AI fixes your broken tests. Playwright, 3 agents. The mascot gives two thumbs up.
+AI fixes your tests. Checkout suite, 4 of 4 passing.
+It ships 3 agents: planner, generator, healer.
+1. Planner. It writes a checkout plan with three steps, and you review it.
+2. Generator. It writes checkout.spec.ts, shown as code.
+3. Healer. It replaces a #buy-btn click with a button found by its name, and the rerun passes.
+The catch. After healing, 2 of 3 pass: the healer skipped checkout.spec.ts.
+A skip is not a pass. Skipped is a question, passed is an answer.

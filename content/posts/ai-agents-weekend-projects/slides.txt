@@ -1,0 +1,7 @@
+4 AI agents you can ship this weekend. No chatbot clones. Four unusual projects, built end to end and hosted for free.
+Your repo is the server. An agent is just a loop: think, pick tool, act, observe. Brain, runtime, memory and face, all at $0.
+Release Note Radar, beginner 1 of 2. Trigger, fetch, think, alert.
+Bug Bouncer, beginner 2 of 2. An issue is opened and the agent audits 4 fields. It asks instead of guessing.
+Self-Healing Locators, intermediate 1 of 2. Catch, heal loop, ship the fix. 5 tries max, and a human merges every PR.
+The Story Council, intermediate 2 of 2. PM writes the criteria, Dev flags hard parts, QA holds the veto. Max 3 rounds.
+Pick one. Ship it by Sunday. Start with the Radar or the Bouncer. Move to the Council once the loop clicks.
