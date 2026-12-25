@@ -12,6 +12,9 @@
   /* run once a view transition ends, including when the browser skips it */
   const after = (transition, done) => transition.finished.then(done, done);
 
+  /* true when the text reached the clipboard; false when the browser refuses or has no clipboard */
+  const copyText = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+
   /* mobile nav */
   const toggle = $('.nav-toggle');
   const nav = $('#site-nav');
@@ -279,89 +282,121 @@
     pager.set($$('.card', sgrid));
   }
 
-  /* post: slide viewer */
+  /* post: slides. The same swipe strip is used on the page and full screen.
+     `at` is the slide the reader is on, or is moving to. `changed` runs when it becomes another one. */
+  const strip = (track, prev, next, changed) => {
+    const last = track.children.length - 1;
+    const clamp = (n) => Math.max(0, Math.min(last, n));
+    let at = 0;
+    let width = track.clientWidth;
+    let moving = false; // scrolling because go() asked for it, not because the reader swiped
+    const set = (n) => {
+      if (n === at) return;
+      at = n;
+      prev.setAttribute('aria-disabled', String(n === 0));
+      next.setAttribute('aria-disabled', String(n === last));
+      changed(n);
+    };
+    const arrived = () => Math.abs(track.scrollLeft - at * track.clientWidth) < 8;
+    const go = (n, smooth = true) => {
+      set(clamp(n));
+      moving = !arrived();
+      track.scrollTo({ left: at * track.clientWidth, behavior: smooth && !reduced.matches ? 'smooth' : 'instant' });
+    };
+    track.addEventListener('scroll', () => {
+      if (!track.clientWidth || track.clientWidth !== width) return;
+      if (moving) moving = !arrived(); else set(clamp(Math.round(track.scrollLeft / width)));
+    }, { passive: true });
+    for (const type of ['pointerdown', 'wheel']) track.addEventListener(type, () => { moving = false; }, { passive: true });
+    /* stay on the same slide when the width changes; the scroll position alone would drift */
+    new ResizeObserver(() => { if (track.clientWidth !== width) { width = track.clientWidth; go(at, false); } }).observe(track);
+    prev.addEventListener('click', () => go(at - 1));
+    next.addEventListener('click', () => go(at + 1));
+    return { go, get at() { return at; } };
+  };
+  const arrowKeys = (node, slides) => node.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    slides.go(slides.at + step);
+  });
+
   const viewer = $('.viewer');
   if (viewer) {
     const track = $('.slides', viewer);
-    const dots = $$('.dot', viewer);
-    const label = $('[data-current]', viewer);
-    const total = dots.length;
-    const index = () => Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / track.clientWidth)));
-    let shown = 0; // slide the reader is on, or is moving to
-    const go = (i) => {
-      const n = Math.max(0, Math.min(total - 1, i));
-      shown = n;
-      track.scrollTo({ left: n * track.clientWidth, behavior: reduced.matches ? 'auto' : 'smooth' });
-    };
-    const sync = () => {
-      const i = index();
-      dots.forEach((d, n) => (n === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
-      label.textContent = String(i + 1);
-    };
-    let t = 0;
-    track.addEventListener('scroll', () => { cancelAnimationFrame(t); t = requestAnimationFrame(sync); }, { passive: true });
-    dots.forEach((d, n) => d.addEventListener('click', () => go(n)));
-    $$('[data-dir]', viewer).forEach((b) => b.addEventListener('click', () => go(shown + Number(b.dataset.dir))));
-    track.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); go(shown + 1); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(shown - 1); }
+    const images = $$('.slide img', track);
+    const total = images.length;
+    const dots = $$('.dots i', viewer);
+    const say = $('[data-say]', viewer);
+    const slides = strip(track, $('[data-dir="-1"]', viewer), $('[data-dir="1"]', viewer), (n) => {
+      dots.forEach((d, i) => d.classList.toggle('on', i === n));
+      $('[data-current]', viewer).textContent = String(n + 1);
+      say.textContent = images[n].alt;
     });
-    const jump = (n) => { shown = n; track.scrollTo({ left: n * track.clientWidth, behavior: 'instant' }); };
-    /* stay on the same slide when the width changes; the scroll position alone would drift */
-    let width = track.clientWidth;
-    track.addEventListener('scrollend', () => { if (track.clientWidth === width) shown = index(); });
-    new ResizeObserver(() => { if (track.clientWidth !== width) { width = track.clientWidth; jump(shown); } }).observe(track);
+    arrowKeys(track, slides);
 
     /* links like /posts/my-post/#slide-3 */
     const fromHash = () => {
       const n = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]);
-      if (n >= 1 && n <= total) jump(n - 1);
+      if (n >= 1 && n <= total) slides.go(n - 1, false);
     };
     fromHash();
     window.addEventListener('hashchange', fromHash);
 
-    /* full screen */
+    /* pinched in: one finger should move around the slide, not swipe to the next one */
+    window.visualViewport?.addEventListener('resize', () => document.documentElement.classList.toggle('zoomed', visualViewport.scale > 1.05));
+
+    /* full screen. It has its own history step, so the back button or back swipe on a phone closes it and stays on the post. */
     const expand = $('[data-expand]', viewer);
-    const images = $$('.slide img', track);
-    if (expand && window.HTMLDialogElement) {
-      let at = 0;
-      let box, img, count, link;
-      const show = (n) => {
-        at = (n + total) % total;
-        img.src = images[at].dataset.large;
-        img.alt = images[at].alt;
-        count.textContent = `${at + 1} of ${total}`;
-        link.textContent = 'Copy slide link';
-        for (const d of [1, -1]) new Image().src = images[(at + d + total) % total].dataset.large;
-      };
+    if (window.HTMLDialogElement) {
+      let box, big;
       const build = () => {
-        const arrow = (d, name) => { const b = make('button', { type: 'button', className: 'icon-btn', innerHTML: $(`[data-dir="${d}"]`, viewer).innerHTML, autofocus: d === 1 }); b.setAttribute('aria-label', name); b.addEventListener('click', () => show(at + d)); return b; };
-        img = make('img', { width: 1080, height: 1350 });
-        count = make('span', { ariaLive: 'polite' });
-        link = make('button', { type: 'button', className: 'btn btn-ghost' });
+        const button = (cls, props = {}) => make('button', { type: 'button', className: cls, ...props });
+        const arrow = (d) => { const from = $(`[data-dir="${d}"]`, viewer); const b = button('icon-btn', { innerHTML: from.innerHTML }); b.setAttribute('aria-label', from.getAttribute('aria-label')); return b; };
+        const [prev, next] = [arrow(-1), arrow(1)];
+        const count = make('span', { textContent: `1 of ${total}` });
+        const status = make('p', { className: 'visually-hidden' });
+        status.setAttribute('role', 'status');
+        const link = button('btn btn-ghost', { textContent: 'Copy slide link' });
+        const close = button('btn', { textContent: 'Close' });
+        const pictures = images.map((im) => make('img', { alt: im.alt, width: 1080, height: 1350, draggable: false }));
+        const load = (n) => { for (const i of [n, n + 1, n - 1]) if (pictures[i] && !pictures[i].src) pictures[i].src = images[i].dataset.large; };
+        const wide = make('div', { className: 'lightbox-slides', tabIndex: 0 }, ...pictures.map((im) => make('figure', {}, im)));
+        wide.setAttribute('role', 'group');
+        wide.setAttribute('aria-label', 'Slides');
+        box = make('dialog', { className: 'lightbox' }, wide, make('div', { className: 'lightbox-bar' }, prev, count, next, link, close), status);
+        box.setAttribute('aria-label', 'Slides, full screen');
+        big = strip(wide, prev, next, (n) => {
+          load(n);
+          count.textContent = `${n + 1} of ${total}`;
+          link.textContent = 'Copy slide link';
+          status.textContent = images[n].alt;
+        });
+        load(0);
+        arrowKeys(box, big);
+        next.autofocus = true;
         link.addEventListener('click', async () => {
           const url = new URL(location.href);
-          url.hash = `slide-${at + 1}`;
-          link.textContent = await navigator.clipboard.writeText(url.href).then(() => 'Link copied', () => 'Copy failed');
+          url.hash = `slide-${big.at + 1}`;
+          link.textContent = await copyText(url.href) ? 'Link copied' : 'Copy failed';
         });
-        const close = make('button', { type: 'button', className: 'btn', textContent: 'Close' });
         close.addEventListener('click', () => box.close());
-        box = make('dialog', { className: 'lightbox' }, img, make('div', { className: 'lightbox-bar' }, arrow(-1, 'Previous slide'), count, arrow(1, 'Next slide'), link, close));
-        box.setAttribute('aria-label', 'Slides, full screen');
-        box.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight') show(at + 1);
-          if (e.key === 'ArrowLeft') show(at - 1);
+        wide.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG') box.close(); });
+        box.addEventListener('close', () => {
+          slides.go(big.at, false);
+          if (history.state?.slides) history.back();
         });
-        box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
-        box.addEventListener('close', () => jump(at));
-        let x = null;
-        box.addEventListener('pointerdown', (e) => { x = e.clientX; });
-        box.addEventListener('pointerup', (e) => { if (x != null && Math.abs(e.clientX - x) > 48) show(at + (e.clientX < x ? 1 : -1)); x = null; });
-        img.draggable = false;
-        img.style.touchAction = 'pan-y pinch-zoom';
         document.body.append(box);
       };
-      const open = () => { if (!box) build(); show(shown); box.showModal(); };
+      const open = () => {
+        if (!box) build();
+        if (box.open) return;
+        box.showModal();
+        big.go(slides.at, false);
+        if (!history.state?.slides) history.pushState({ ...history.state, slides: true }, '');
+      };
+      if (history.state?.slides) history.replaceState(null, ''); // reloaded while full screen
+      window.addEventListener('popstate', () => { if (history.state?.slides) open(); else if (box?.open) box.close(); });
       expand.hidden = false;
       expand.addEventListener('click', open);
       track.addEventListener('click', open);
@@ -423,17 +458,46 @@
   $$('.prose pre').forEach((pre) => {
     const button = make('button', { type: 'button', textContent: 'Copy' });
     button.setAttribute('aria-live', 'polite');
+    let timer = 0;
     button.addEventListener('click', async () => {
-      button.textContent = await navigator.clipboard.writeText($('code', pre).textContent).then(() => 'Copied', () => 'Copy failed');
-      setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+      clearTimeout(timer);
+      button.textContent = await copyText($('code', pre).textContent) ? 'Copied' : 'Copy failed';
+      timer = setTimeout(() => { button.textContent = 'Copy'; }, 2000);
     });
     const box = make('div', { className: 'code' });
     pre.replaceWith(box);
-    box.append(make('div', { className: 'code-bar' }, make('span', { textContent: pre.dataset.lang || 'text' }), button), pre);
+    box.append(make('div', { className: 'code-bar' }, make('span', { textContent: pre.dataset.lang || '' }), button), pre);
   });
 
-  /* on this page: close the list after a jump so the section is not pushed down */
-  $('.toc')?.addEventListener('click', (e) => { if (e.target.closest('a')) e.currentTarget.open = false; });
+  /* on this page: open beside the slides or the text on wider screens, closed on phones.
+     It marks the section being read. On phones it closes after a jump so the section is not pushed down. */
+  const toc = $('.toc');
+  if (toc) {
+    const roomy = matchMedia('(min-width: 621px)');
+    const fit = () => { toc.open = roomy.matches; };
+    fit();
+    roomy.addEventListener('change', fit);
+    toc.addEventListener('click', (e) => { if (e.target.closest('a') && !roomy.matches) toc.open = false; });
+    const links = $$('ol a', toc);
+    const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const back = $('.toc-back', toc);
+    let now = -1;
+    let frame = 0;
+    const mark = () => {
+      frame = 0;
+      const line = Math.max(100, innerHeight * .25);
+      const n = heads.findLastIndex((h) => h.getBoundingClientRect().top <= line);
+      if (back) back.hidden = $('.viewer').getBoundingClientRect().bottom > 64;
+      if (n === now) return;
+      links[now]?.removeAttribute('aria-current');
+      links[n]?.setAttribute('aria-current', 'location');
+      now = n;
+      /* a list taller than the window scrolls by itself to keep the marked line in view */
+      if (n >= 0 && toc.scrollHeight > toc.clientHeight) toc.scrollTop = links[n].offsetTop - toc.clientHeight / 2;
+    };
+    window.addEventListener('scroll', () => { frame ||= requestAnimationFrame(mark); }, { passive: true });
+    mark();
+  }
 
   /* 3D mascot loop: alpha codec per browser, still poster for reduced motion, paused when off-screen or tab hidden */
   const loops = $$('video[data-webm]');
@@ -448,30 +512,26 @@
     });
   }
 
-  /* post: share sheet, on devices that have one */
-  const share = $('[data-share]');
-  if (share && navigator.share && matchMedia('(pointer: coarse)').matches) {
-    share.hidden = false;
-    share.addEventListener('click', () => navigator.share({ title: document.title, url: $('[data-copy]').dataset.copy || location.href.split('#')[0] }).catch(() => {}));
-  }
-
-  /* post: copy link */
+  /* post: copy link, or the share sheet on phones that have one (it can copy too) */
   const copy = $('[data-copy]');
   if (copy) {
+    const address = () => copy.dataset.copy || location.href.split('#')[0];
+    const share = $('[data-share]');
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      share.hidden = false;
+      copy.hidden = true;
+      share.addEventListener('click', () => navigator.share({ title: $('h1').textContent, url: address() }).catch(() => {}));
+    }
     const text = $('span', copy);
     const linkIcon = $('svg', copy).outerHTML;
     const checkIcon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let timer = 0;
     copy.addEventListener('click', async () => {
       clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(copy.dataset.copy || location.href.split('#')[0]);
-        $('svg', copy).outerHTML = checkIcon;
-        copy.classList.add('copied');
-        text.textContent = 'Link copied';
-      } catch {
-        text.textContent = 'Copy failed';
-      }
+      const done = await copyText(address());
+      if (done) $('svg', copy).outerHTML = checkIcon;
+      copy.classList.toggle('copied', done);
+      text.textContent = done ? 'Link copied' : 'Copy failed';
       timer = setTimeout(() => {
         $('svg', copy).outerHTML = linkIcon;
         copy.classList.remove('copied');

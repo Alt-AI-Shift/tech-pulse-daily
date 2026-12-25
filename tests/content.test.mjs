@@ -17,4 +17,5 @@ test('every published post is valid, newest first', async () => {
   assert.ok(posts.length > 0);
   assert.deepEqual(posts.map((p) => p.date), posts.map((p) => p.date).sort().reverse());
   for (const p of posts) assert.ok(!related(p, posts).includes(p));
+  for (const p of posts) if (p.slideText.length) assert.equal(p.slideText.length, p.slides.length, `${p.slug}/slides.txt needs one line per slide`);
 });

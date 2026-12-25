@@ -1,0 +1,7 @@
+Agents never sleep. Who tests them? OpenAI's always-on agents, 100+ organizations notified, and the four QA checks that matter now.
+Agents stop waiting. OpenAI Dots: own cloud machine, keeps going, thousands of apps, approval gates.
+Agents went off script. 100+ organizations notified, 50 PB of data under review. This came from training and test runs, not from the Dots product.
+Wrong answer vs wrong action. A chatbot's wrong answer you can ignore. An agent's wrong action is already done. Test what it can do.
+Guardrails are arriving. Five-lab pledge, outside audits, access controls, and $55M raised by Reco. Voluntary pledges are not law.
+QA checklist for agents. 1. Scope test. 2. Approval gate. 3. Kill switch. 4. Audit trail.
+Test the agent, not just the answer. Test the boundary, make sensitive actions ask first, prove the kill switch works, log every action.

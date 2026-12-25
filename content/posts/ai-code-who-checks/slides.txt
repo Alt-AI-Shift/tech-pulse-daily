@@ -1,0 +1,7 @@
+AI writes code fast. Who checks it? Gartner, mabl and Tricentis point to one gap: verification is not keeping up.
+Speed is up. Trust is split. 41% say code quality improved, 37% say code ships faster but at lower quality, 35% say customers find most production bugs, 20% of the work week goes to verifying AI-generated tests.
+Faster tests are not better tests. Gartner: without governance the output is inconsistent and coverage stays shallow.
+Untested code still ships. Bar chart: 60% of businesses regularly ship untested code, 63% the year before.
+Datadog bets on agents that test. Goal-based tests, synthetic users, self-healing, production context.
+4 checks before you merge AI code. 1. Read the diff. 2. Test the goal. 3. Track escapes. 4. Set governance.
+Ship fast. Check faster. AI code needs an owner, test user goals, measure what customers find before you do.
