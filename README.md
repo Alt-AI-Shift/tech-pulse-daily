@@ -1,6 +1,6 @@
 # Tech Pulse Daily
 
-A blog for LinkedIn carousel posts. Each post becomes a page with the original slides, the full write-up, and a shareable link. Built as a static site with no dependencies and deployed with GitHub Pages.
+A blog for LinkedIn carousel posts. Each post becomes a page with the original slides, the full write-up, and a shareable link. Built as a static site and deployed with GitHub Pages. The page builder needs no packages; the optional `sharp` package makes small versions of the images.
 
 ## Add a post
 
@@ -10,12 +10,25 @@ npm run new -- my-post-slug
 
 This creates `content/posts/my-post-slug/` with a `post.md` and an empty `slides/` folder.
 
-1. Edit `post.md`. The text under the front matter supports headings, lists, bold, italic, links, quotes and code.
+1. Edit `post.md`. The text under the front matter supports headings, lists (nested too), bold, italic, links, quotes, tables, images and code blocks. Name the language after the three backticks (` ```yaml `, ` ```diff `) to get colours. Numbered steps keep their numbers when a code block sits between them.
 2. Export your carousel slides as images and put them in `slides/` named `01.png`, `02.png` and so on. PNG, JPG, WebP and SVG all work.
 3. Set `linkedin:` to the post URL if you want a "View on LinkedIn" button, `instagram:` to the reel URL for a "Watch the reel" button, and `youtube:` to the Shorts URL for a "Watch on YouTube" button.
 4. Set `series:` to one of the ids in `site.config.json`.
 
-Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, `linkedin`, `instagram`, `youtube`, and `draft: true` to hide a post.
+Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, `linkedin`, `instagram`, `youtube`, and `draft: true` to hide a post. The build stops with a clear message if the title, date, series or summary is missing or wrong, so the live site stays as it was.
+
+## What readers get
+
+- **Search** (`/` or Ctrl+K): titles, tags and full article text, plus projects and skills. The filter box on the home page can be shared as a link, like `/?q=playwright` or `/?series=tech-news`. Tags on a post link there.
+- **Slides:** flip through on the card by moving the pointer across the cover, open full screen on the post, and link to one slide with `#slide-3`.
+- **Articles:** list of sections, reading progress, copy buttons on code, related posts.
+- **Share cards:** each post gets a 1200x630 image for LinkedIn and chat previews. The feed carries full articles.
+
+## Images
+
+`npm run media` reads the originals and writes small versions to `.cache/media` (not committed): WebP slides, share cards and transparent mascot clips. `npm run dev`, `npm run build` and the deploy workflow run it for you, and only changed files are made again. If `sharp` is not installed, the site still builds with the original images.
+
+To add a mascot clip, drop a green-screen `.gif` into `src/assets/pet/`.
 
 ## Skills page
 
@@ -47,19 +60,27 @@ jobs:
 
 `SITE_DISPATCH_TOKEN` is a fine-grained token with **Contents: read and write** on `tech-pulse-daily` only, saved as a secret in the skills repo.
 
-Note: scheduled workflows stop after 60 days without repo activity. A new post or any commit resets that. Run it yourself and commit `content/skills.json` if you want the snapshot updated. Pose rules live in `MASCOT_RULES` in `build.mjs`.
+Note: scheduled workflows stop after 60 days without repo activity. A new post or any commit resets that. Run it yourself and commit `content/skills.json` if you want the snapshot updated. Pose rules live in `MASCOT_RULES` in `lib/templates.mjs`.
 
 ## Mascot poses
 
-`src/assets/mascot/poses/` holds 29 poses, shown with `mascot('poses/<id>', 'css-class')` in `build.mjs`. `content/mascot-poses.json` lists each pose with tags and a use hint. The full source library (`content/mascot/mascot_poses_library.json`) and the contact sheet next to it are kept for reference and are not published.
+`src/assets/mascot/poses/` holds 29 poses, shown with `mascot('poses/<id>', 'css-class')` in `lib/templates.mjs`. `content/mascot-poses.json` lists each pose with tags and a use hint. The full source library (`content/mascot/mascot_poses_library.json`) and the contact sheet next to it are kept for reference and are not published.
 
 ## Preview locally
 
 ```bash
+npm install     # once
 npm run dev
 ```
 
-Opens a preview at http://localhost:4173/. Needs Node 18 or newer.
+Opens a preview at http://localhost:4173/ and reloads when you save a file. Needs Node 20 or newer.
+
+```bash
+npm test        # Markdown and front matter tests
+npm run build && npm run check   # broken links, missing files, alt text, headings
+```
+
+The same checks run on every pull request (`.github/workflows/ci.yml`).
 
 ## Publish with GitHub Pages
 
@@ -80,7 +101,9 @@ The site appears at `https://<username>.github.io/<repo-name>/`.
 ```
 content/posts/<slug>/post.md   post text and front matter
 content/posts/<slug>/slides/   slide images
-src/assets/                    CSS and JavaScript
-build.mjs                      static site generator
-scripts/                       new-post and dev server helpers
+src/assets/                    CSS, JavaScript, fonts and mascot art
+build.mjs                      writes dist/
+lib/                           Markdown, content loading and page templates
+scripts/                       new post, preview server, images, checks, skills sync
+tests/                         unit tests
 ```

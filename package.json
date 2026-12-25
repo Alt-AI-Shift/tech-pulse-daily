@@ -3,11 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Static blog for LinkedIn carousel posts. No dependencies.",
-  "engines": { "node": ">=18" },
+  "description": "Static blog for LinkedIn carousel posts. The build runs without dependencies; sharp is optional and makes small images.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "node build.mjs",
+    "build": "node scripts/media.mjs && node build.mjs",
+    "media": "node scripts/media.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs",
     "dev": "node scripts/dev.mjs",
     "new": "node scripts/new-post.mjs"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.35.6"
   }
 }

@@ -27,13 +27,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
       - uses: actions/configure-pages@v5
         id: pages
       - name: Sync skills from skills repo (keeps committed snapshot if it fails)
         run: node scripts/sync-skills.mjs || echo "Skills sync failed, using content/skills.json"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Small images. If this fails the build still works and uses the original files.
+      - name: Install image tools
+        run: npm ci
+        continue-on-error: true
+      - uses: actions/cache@v4
+        with:
+          path: .cache/media
+          key: media-${{ hashFiles('scripts/media.mjs', 'content/posts/**', 'src/assets/pet/**') }}
+          restore-keys: media-
+      - name: Make small images
+        run: node scripts/media.mjs
+        continue-on-error: true
       - name: Build site
         run: node build.mjs
         env:

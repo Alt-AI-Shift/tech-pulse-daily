@@ -11,7 +11,7 @@ Covers tips **61**, **62** and **63** from `docs/design-principles.md`. They ask
 
 1. Read the `:root` custom properties and then scan the rest of the CSS for raw hex, `rgb()`, `hsl()`, `px` radii, shadows and font sizes.
 2. Count distinct values with a quick script (Bash is allowed) and list the near-duplicates.
-3. Compare the markup produced for each page type in `build.mjs` (home, post, series, projects, skills, about). If a browser is available, load a few and compare computed styles of the same component.
+3. Compare the markup produced for each page type in `lib/templates.mjs` (home, post, series, projects, skills, about). If a browser is available, load a few and compare computed styles of the same component.
 4. Palette harmony and brand fit are judgment calls. Mark them "judgment, not verified".
 5. If the scope has no CSS or templates, mark all three N/A.
 

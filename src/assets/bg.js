@@ -37,6 +37,7 @@
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    if (now - last < 30) return; // about 30 frames a second is plenty for slow fades, and saves battery
     const dt = Math.min(now - last, 100); last = now;
     if (Math.random() < (7 * dt) / 1000) randomCell();
     ctx.clearRect(0, 0, w, h);

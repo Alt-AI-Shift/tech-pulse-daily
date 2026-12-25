@@ -10,7 +10,7 @@ Covers tips **08, 10, 11, 13, 20, 32, 33** from `docs/design-principles.md`. All
 ## How to evaluate
 
 1. Result sets and lists (tip 08), loading states and images (tip 11), comparison and data tables (tips 13, 20).
-2. Long-form text containers (tip 10), including how `build.mjs` wraps rendered `post.md` content.
+2. Long-form text containers (tip 10), including how `lib/templates.mjs` wraps rendered `post.md` content.
 3. Counters, prices and emphasis text that change on screen (tips 32, 33).
 4. If a tip has nothing to apply to, mark it N/A.
 
