@@ -20,7 +20,7 @@ Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, 
 ## What readers get
 
 - **Search** (`/` or Ctrl+K): titles, tags and full article text, plus projects and skills. The filter box on the home page can be shared as a link, like `/?q=playwright` or `/?series=tech-news`. Tags on a post link there.
-- **Slides:** flip through on the card by moving the pointer across the cover, open full screen on the post, and link to one slide with `#slide-3`.
+- **Slides:** rest the pointer on a cover, then move sideways to flip through, open full screen on the post, and link to one slide with `#slide-3`.
 - **Articles:** list of sections, reading progress, copy buttons on code, related posts.
 - **Share cards:** each post gets a 1200x630 image for LinkedIn and chat previews. The feed carries full articles.
 
@@ -92,7 +92,7 @@ The site appears at `https://<username>.github.io/<repo-name>/`.
 
 ## Customize
 
-- `site.config.json`: site title, tagline, author, LinkedIn and Instagram URLs and series (name, description, accent color).
+- `site.config.json`: site title, tagline, intro (the line under the home page heading), author, LinkedIn and Instagram URLs and series (name, description, accent color).
 - `src/assets/style.css`: colors and layout. The palette matches the carousel design system.
 - `src/assets/bg.js`: the animated background. It respects reduced-motion settings.
 
