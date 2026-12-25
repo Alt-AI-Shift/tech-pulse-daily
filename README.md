@@ -10,13 +10,13 @@ npm run new -- my-post-slug
 
 This creates `content/posts/my-post-slug/` with a `post.md` and an empty `slides/` folder.
 
-1. Edit `post.md`. The text under the front matter supports headings, lists (nested too), bold, italic, links, quotes, tables, images and code blocks. Name the language after the three backticks (` ```yaml `, ` ```diff `) to get colours. Numbered steps keep their numbers when a code block sits between them.
+1. Edit `post.md`. The text under the front matter supports headings, lists (nested too), bold, italic, links, quotes, tables, images and code blocks. Name the language after the three backticks (` ```yaml `, ` ```diff `) to get colours. Numbered steps keep their numbers when a code block sits between them. To show an image, put it next to `post.md` and write `![what it shows](my-image.png)`. A link to another page of the site starts with a slash: `[skills](/skills/)`. `<!-- notes -->` are not published.
 2. Export your carousel slides as images and put them in `slides/` named `01.png`, `02.png` and so on. PNG, JPG, WebP and SVG all work.
 3. Optional: add `slides.txt` next to `post.md`, one line per slide, saying what each slide shows. Screen readers read it out, because they cannot read text inside a picture.
 4. Set `linkedin:`, `instagram:` and `youtube:` to the addresses of the same post there. Each one you fill in is listed under the slides as "Also on".
 5. Set `series:` to one of the ids in `site.config.json`.
 
-Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, `linkedin`, `instagram`, `youtube`, and `draft: true` to hide a post. The build stops with a clear message if the title, date, series or summary is missing or wrong, so the live site stays as it was.
+Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, `linkedin`, `instagram`, `youtube`, and `draft: true` to hide a post. The build stops with a clear message if the title, date, series or summary is missing or wrong, an image is missing or a code block is not closed, so the live site stays as it was.
 
 ## What readers get
 
@@ -39,7 +39,7 @@ To add a mascot clip, drop a green-screen `.gif` into `src/assets/pet/`.
 node scripts/sync-skills.mjs   # refresh content/skills.json from GitHub
 ```
 
-The deploy workflow runs the sync before every build, and also runs on its own every 4 hours, so a new skill shows up within 4 hours with no action. For instant updates, add `.github/workflows/notify-site.yml` to the skills repo:
+The deploy workflow runs the sync before every build, and also runs on its own every 4 hours, so a new skill shows up within 4 hours with no action. If GitHub does not answer or the list comes back empty, the page keeps the last good list. For instant updates, add `.github/workflows/notify-site.yml` to the skills repo:
 
 ```yaml
 name: Notify site
@@ -77,11 +77,11 @@ npm run dev
 Opens a preview at http://localhost:4173/ and reloads when you save a file. Needs Node 20 or newer.
 
 ```bash
-npm test        # Markdown and front matter tests
-npm run build && npm run check   # broken links, missing files, alt text, headings
+npm test        # Markdown, posts, build, checks, skills sync and preview tests
+npm run build && npm run check   # broken links, missing or damaged files, alt text, page details, feed
 ```
 
-The same checks run on every pull request (`.github/workflows/ci.yml`).
+The same checks run on every pull request (`.github/workflows/ci.yml`), and the deploy workflow runs `npm run check` before it publishes.
 
 ## Publish with GitHub Pages
 
