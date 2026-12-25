@@ -158,7 +158,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 /* page top: title and text on the left, a mascot on the right standing on the line */
 .page { padding: clamp(24px, 3.4vw, 40px) 0 clamp(40px, 5vw, 64px); }
-.page-head { display: grid; grid-template: 'crumbs pose' auto 'title pose' auto 'intro pose' auto / minmax(0, 1fr) auto; column-gap: 32px; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+.page-head { display: grid; grid-template: 'crumbs pose' auto 'title pose' auto 'intro pose' 1fr / minmax(0, 1fr) auto; column-gap: 32px; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
 .page-head h1 { grid-area: title; font-size: clamp(2rem, 4vw, 2.75rem); }
 .page-head .crumbs { grid-area: crumbs; margin: 0 0 14px; }
 .page-intro { grid-area: intro; padding: 12px 0 28px; }
@@ -231,12 +231,13 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 
 /* cards: the cover slide is the picture; on phones it shrinks to a thumbnail beside the text */
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color .2s, transform .2s var(--ease); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; transition: border-color .2s, transform .2s var(--ease); }
 .card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .card-link { display: flex; flex-direction: column; color: var(--text); text-decoration: none; height: 100%; }
 .card-link:hover { color: var(--text); }
-/* the card clips overflow, so draw the focus ring inside the link box (it fills the card) */
-.card-link:focus-visible { outline-offset: -4px; border-radius: var(--radius); }
+/* the card clips overflow and the cover paints over the link, so the focus ring sits on top, inside the card */
+.card-link:focus-visible { outline: 0; }
+.card-link:focus-visible::after { content: ''; position: absolute; inset: 3px; z-index: 1; border-radius: calc(var(--radius) - 3px); outline: 3px solid var(--blue); pointer-events: none; }
 .thumb { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--surface-2); border-bottom: 1px solid var(--border); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 /* flip through: one bar per slide, shown while the pointer is over the cover */
@@ -249,9 +250,11 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .series-name { margin: 0 0 6px; font-size: .8125rem; font-weight: 700; color: var(--accent); }
 .card h3, .card h2 { margin-bottom: 8px; font-size: 1.125rem; font-weight: 700; text-wrap: pretty; }
 .sum { margin: 0 0 12px; color: var(--muted); font-size: .9375rem; line-height: 1.5; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.meta { margin: auto 0 0; display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: .8125rem; }
+/* the dots sit in the gap before each item. When an item starts a new line its dot lands outside the box and is clipped away. */
+.meta { --gap: 32px; margin: auto 0 0; display: flex; flex-wrap: wrap; gap: 2px var(--gap); clip-path: inset(-8px -8px -8px -5px); color: var(--muted); font-size: .8125rem; }
 .meta.big { font-size: .9375rem; margin: 12px 0 0; }
-.meta > * + *::before { content: ''; display: inline-block; width: 4px; height: 4px; margin-right: 14px; vertical-align: middle; border-radius: 50%; background: var(--line); }
+.meta > * { position: relative; }
+.meta > * + *::before { content: ''; position: absolute; top: calc(50% - 2px); left: calc(var(--gap) / -2 - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
 .empty { text-align: center; padding: 48px 16px; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius); }
 .empty p { margin: 0 0 16px; overflow-wrap: anywhere; }
 .empty .actions { justify-content: center; }
@@ -275,7 +278,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 
 /* titles are white and take the series colour on hover or keyboard focus */
 .card h3, .card h2, .series-card h3, .featured-title { transition: color .2s; }
-.card:hover :is(h2, h3), .card:focus-within :is(h2, h3), .series-card:hover h3, .series-card:focus-visible h3, .featured:hover .featured-title, .featured:focus-visible .featured-title, .chip[data-filter]:not([data-filter="all"]):hover { color: var(--accent); }
+.card:hover :is(h2, h3), .card-link:focus-visible :is(h2, h3), .series-card:hover h3, .series-card:focus-visible h3, .featured:hover .featured-title, .featured:focus-visible .featured-title, .chip[data-filter]:not([data-filter="all"]):hover { color: var(--accent); }
 
 /* series */
 .series-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -331,7 +334,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .about-projects small { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; line-height: 1.45; }
 
 /* post page */
-.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 28px 0 24px; font-size: .875rem; color: var(--muted); }
+.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: clamp(24px, 3.4vw, 40px) 0 24px; font-size: .875rem; color: var(--muted); }
 .crumbs a { color: var(--muted); }
 .crumbs a:hover { color: var(--text); }
 /* phones: title, slides, text. Wider: slides and the section list on the left, the article on the right.
@@ -521,6 +524,10 @@ html:has(.lightbox[open]) { overflow: hidden; }
 /* responsive */
 @media (max-width: 1020px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* three cards that stand alone (latest, related) stay one row, without the summary */
+  .grid.trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .trio .sum { display: none; }
+  .trio .meta { --gap: 20px; }
   .search-open-text, .search-open kbd { display: none; }
   .search-open { justify-content: center; margin-left: 4px; padding: 0; }
   .nav a:not(.btn) { padding-inline: 10px; }
@@ -558,12 +565,11 @@ html:has(.lightbox[open]) { overflow: hidden; }
   .menu-open .site-header::after { height: 100vh; opacity: 1; transition-delay: 0s; }
 }
 @media (max-width: 620px) {
-  .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .grid, .grid.trio { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .card-link { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 12px; }
   .thumb { align-self: start; border: 1px solid var(--border); border-radius: var(--radius-sm); }
   .card-body { padding: 0; }
-  .card .meta { gap: 2px 8px; }
-  .card .meta > * + *::before { margin-right: 8px; }
+  .meta { --gap: 20px; }
   .card .meta > :nth-child(2):not(:last-child) { display: none; }
   .card h3, .card h2 { font-size: 1.0625rem; }
   .pagination.many .page-btn:not(.current, :first-child, :last-child) { display: none; }
@@ -628,8 +634,7 @@ html:has(.lightbox[open]) { overflow: hidden; }
 @media (max-height: 700px) { .install { position: static; } }
 @media (max-width: 620px) {
   .skill-grid { grid-template-columns: minmax(0, 1fr); }
-  .page-head { grid-template: 'crumbs crumbs' auto 'title pose' auto 'intro intro' auto / minmax(0, 1fr) auto; column-gap: 12px; }
-  .page-head h1 { align-self: end; }
+  .page-head { grid-template: 'crumbs crumbs' auto 'title title' auto 'intro pose' auto / minmax(0, 1fr) auto; column-gap: 12px; }
   .mascot-head { --mh: 84px; margin-right: 8px; }
   .empty-row { gap: 12px; padding: 12px 16px 12px 8px; }
   .empty-row .mascot-empty { --mh: 96px; }
@@ -684,6 +689,9 @@ html:has(.lightbox[open]) { overflow: hidden; }
 }
 @media (max-width: 420px) {
   .mascot-thumbs { --mh: 76px; }
+}
+@media (max-width: 340px) {
+  .mascot3d.mascot-about { --mh: 92px; }
 }
 
 /* Mascot pet (assets/pet.js): bottom-right corner. pet.js picks the size and decides when there is room.
