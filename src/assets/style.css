@@ -1,5 +1,9 @@
 @font-face { font-family: 'Sora'; src: url(fonts/sora-latin.woff2) format('woff2'); font-weight: 100 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Sora'; src: url(fonts/sora-latin-ext.woff2) format('woff2'); font-weight: 100 800; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+/* Shown until Sora arrives: Arial stretched to the same width and height, so nothing moves at the swap.
+   Widths below use em, not ch: a ch is a different size in each font. */
+@font-face { font-family: 'Sora fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); font-weight: 100 500; size-adjust: 113%; ascent-override: 85.8%; descent-override: 25.7%; line-gap-override: 0%; }
+@font-face { font-family: 'Sora fallback'; src: local('Arial Bold'), local('Liberation Sans Bold'), local('Roboto Bold'); font-weight: 600 900; size-adjust: 107%; ascent-override: 90.7%; descent-override: 27.1%; line-gap-override: 0%; }
 
 :root {
   color-scheme: dark;
@@ -21,7 +25,7 @@
   --radius-sm: 8px;
   --ease: cubic-bezier(.2, .7, .2, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);  /* overshoots a little, then settles */
-  --font: 'Sora', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font: 'Sora', 'Sora fallback', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -52,10 +56,8 @@ body::before {
   -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 20%, transparent 85%);
   mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 20%, transparent 85%);
 }
-/* same fade as the grid, so lit cells never sit behind body text further down */
-#bg { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 20%, transparent 85%);
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 20%, transparent 85%); }
+/* bg.js sets the size and fades each cell itself: a mask here would be repainted with every change */
+#bg { position: fixed; top: 0; left: 0; z-index: 0; pointer-events: none; }
 main, .site-header, .site-footer { position: relative; z-index: 1; }
 main { flex: 1; overflow-x: clip; }
 
@@ -134,7 +136,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -.02em; margin: 0; text-wrap: ba
 h1 { font-size: clamp(2.1rem, 5.2vw, 3.5rem); font-weight: 800; }
 h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; }
 h3 { font-size: 1.125rem; font-weight: 700; }
-.lede { color: var(--muted); font-size: 1.125rem; max-width: 56ch; margin: 0; }
+.lede { color: var(--muted); font-size: 1.125rem; max-width: 41.6em; margin: 0; }
 .rule { width: 40px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--red), var(--amber)); margin: 22px 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .btn svg { flex: none; }
@@ -148,7 +150,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 /* hero */
 .hero { padding: clamp(40px, 6vw, 72px) 0 clamp(32px, 5vw, 56px); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
-.hero-copy h1 { max-width: 16ch; }
+.hero-copy h1 { max-width: 10.68em; }
 .featured {
   --tilt: 5deg;
   position: relative; display: grid; gap: 4px; justify-items: start;
@@ -300,7 +302,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .about-text h2 { margin-bottom: 14px; }
 .about-text .actions { margin-top: 0; }
 .about-name { margin: 0 0 8px; font-size: 1.25rem; font-weight: 700; }
-.about-bio { margin: 0 0 20px; color: var(--muted); max-width: 56ch; }
+.about-bio { margin: 0 0 20px; color: var(--muted); max-width: 41.6em; }
 
 /* post page */
 .crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 28px 0 24px; font-size: .875rem; color: var(--muted); }
@@ -338,7 +340,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .related h2 { margin-bottom: 20px; }
 .nf-latest { margin: 56px 0 20px; }
 .post-main h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin-bottom: 4px; }
-.prose { margin-top: 32px; max-width: 65ch; }
+.prose { margin-top: 32px; max-width: 48.3em; }
 .prose > :first-child { margin-top: 0; }
 .prose p, .prose ul, .prose ol, .prose blockquote, .prose p, .prose ul, .prose ol, .prose blockquote, .prose pre { margin: 0 0 1.1em; }
 .prose h2, .prose h3, .prose h4 { margin: 1.8em 0 .6em; }
@@ -351,6 +353,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .code { position: relative; margin: 0 0 1.1em; }
 .prose pre { overflow-x: auto; padding: 16px; background: #0c1e11; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .9375rem; line-height: 1.6; }
 .code pre { margin: 0; padding-top: 44px; }
+.prose pre:not(.code > pre) { margin-bottom: 1.1rem; padding-top: 44px; } /* room for the bar app.js adds, so the text below does not jump */
 .code-bar { position: absolute; left: 16px; right: 6px; top: 4px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: .8125rem; }
 .code-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: #0c1e11; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .code-bar button:hover { color: var(--text); background: var(--surface-2); }
@@ -515,8 +518,11 @@ mark { background: none; color: var(--amber); font-weight: 700; }
 .skill-soon h2 { color: var(--muted); }
 
 /* mascot: miniature full-body cutouts (src/assets/mascot). Feet rest on the element below; soft ground shadow. */
-.mascot { display: block; height: var(--mh, 140px); width: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)); transform-origin: 50% 100%; animation: mascot-in .6s var(--ease) both, mascot-bob 4.8s ease-in-out .6s infinite; }
+.mascot { display: block; height: var(--mh, 140px); width: auto; max-width: none; pointer-events: none; user-select: none; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)); transform-origin: 50% 100%; animation: mascot-in .6s var(--ease) both, mascot-bob 4.8s ease-in-out .6s 3; }
 @keyframes mascot-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+/* Three bobs when it comes into view, not forever: even a 3px bob repaints the page 60 times a second.
+   app.js marks the ones in view, so the others wait their turn. */
+.js-seen .mascot:not(.seen), .asleep .mascot { animation-play-state: paused; }
 @keyframes mascot-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(-.6deg); } }
 .mascot3d { display: block; height: var(--mh, 200px); width: var(--mh, 200px); max-width: none; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); animation: mascot-in .8s var(--ease) both; }
 .featured-wrap { position: relative; width: min(100%, 320px); margin-inline: auto; }
@@ -546,15 +552,14 @@ mark { background: none; color: var(--amber); font-weight: 700; }
   .mascot-present, .mascot-thumbs { --mh: 76px; }
 }
 
-/* Mascot pet (assets/pet.js): bottom-right corner on every page, whole 16:9 frame, never cropped.
-   It ducks out of the way while you read down the page and comes back when you scroll up or reach the end.
-   On posts it waits at the end of the article, unless the screen is wide enough to stand beside the text. */
-.pet { position: fixed; right: 0; bottom: 0; z-index: 15; width: 270px; height: 152px; pointer-events: none; opacity: 0; transform: translateY(100%); transition: opacity .3s var(--ease), transform .45s var(--ease); }
-.pet.ready { opacity: 1; transform: none; }
-.pet.duck { opacity: 0; transform: translateY(100%); }
-.pet img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Mascot pet (assets/pet.js): bottom-right corner. pet.js picks the size and decides when there is room.
+   visibility goes last when it ducks, so the browser also stops decoding the clip. */
+.pet { position: fixed; right: 6px; bottom: 0; z-index: 15; pointer-events: none; transition: opacity .3s var(--ease), transform .45s var(--ease), visibility 0s; }
+.pet.duck, .pet:not(.ready) { opacity: 0; visibility: hidden; transform: translateY(100%); transition-delay: 0s, 0s, .45s; }
+.pet img { display: block; max-width: none; height: auto; }
 .pet img.green { filter: url(#pet-key); }
-@media (max-width: 700px) { .pet { width: 200px; height: 112px; } }
+/* its spot at the end of every page */
+@media (max-width: 900px) { .has-pet .site-footer { padding-bottom: 96px; } }
 
 @media print {
   .site-header, .site-footer, .viewer-bar, .counter, .expand, .actions, .follow, .pager, .related, .toc, .pet, #bg, .code-bar { display: none !important; }

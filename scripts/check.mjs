@@ -28,7 +28,7 @@ function resolve(page, href) {
 for (const [page, { html, ids }] of pages) {
   const bad = (msg) => problems.push(`${page}: ${msg}`);
   const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, (s) => s.slice(0, s.indexOf('>') + 1));
-  const refs = [...markup.matchAll(/\s(?:href|src|poster|data-webm|data-mov|data-large|data-index)="([^"]*)"/g)].map((m) => m[1]);
+  const refs = [...markup.matchAll(/\s(?:href|src|poster|data-poster|data-webm|data-mov|data-large|data-index)="([^"]*)"/g)].map((m) => m[1]);
   for (const m of markup.matchAll(/\ssrcset="([^"]*)"/g)) refs.push(...m[1].split(',').map((x) => x.trim().split(' ')[0]));
   for (const m of markup.matchAll(/\sdata-flip="([^"]*)"/g)) refs.push(...m[1].split(' '));
   for (const m of markup.matchAll(/property="og:image" content="([^"]*)"/g)) refs.push(m[1]);
