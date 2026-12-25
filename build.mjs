@@ -1,13 +1,18 @@
 // Static site builder. Runs without any packages installed. Usage: node build.mjs
 // Env: SITE_BASE (path prefix, default "/"), SITE_URL (full origin+path, for RSS/sitemap/OG)
 // Pages are written by lib/templates.mjs, content is read by lib/content.mjs, small images come from scripts/media.mjs.
-import { writeFile, mkdir, readdir, cp, rm } from 'node:fs/promises';
-import { readFileSync, existsSync } from 'node:fs';
+import { writeFile, mkdir, readdir, cp, rm, rename } from 'node:fs/promises';
+import { readFileSync, existsSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { ROOT, OUT, MEDIA, BASE, SITE_URL, config } from './lib/context.mjs';
-import { loadPosts, loadSkills } from './lib/content.mjs';
+import { ROOT, OUT as DIST, MEDIA, BASE, SITE_URL, config } from './lib/context.mjs';
+import { loadPosts, loadSkills, configProblems } from './lib/content.mjs';
 import * as t from './lib/templates.mjs';
+
+// Pages are written to a side folder that replaces dist/ at the very end, so a build that fails leaves the last good site alone.
+const OUT = path.join(ROOT, '.cache', `build-${process.pid}`);
+await mkdir(OUT, { recursive: true });
+process.on('exit', () => rmSync(OUT, { recursive: true, force: true }));
 
 async function write(rel, content) {
   const file = path.join(OUT, rel);
@@ -15,17 +20,17 @@ async function write(rel, content) {
   await writeFile(file, content);
 }
 
-let posts;
-try { posts = await loadPosts(); } catch (e) { console.error(e.message); process.exit(1); }
-const skills = await loadSkills();
+const stop = (message) => { console.error(message); process.exit(1); };
+const wrong = configProblems();
+if (wrong.length) stop(`Fix these in site.config.json before building:\n  - ${wrong.join('\n  - ')}`);
+const posts = await loadPosts().catch((e) => stop(e.message));
+if (!posts.length) stop('No posts found in content/posts, so nothing was built. An empty site must not replace the live one.');
+const skills = await loadSkills().catch((e) => stop(e.message));
 const search = t.searchJson(posts, skills);
 
 const hash = (data) => createHash('sha1').update(data).digest('hex').slice(0, 8);
 const assets = path.join(ROOT, 'src', 'assets');
 t.setStamp((f) => `?v=${hash(f === 'search.json' ? search : readFileSync(path.join(assets, f)))}`);
-
-await rm(OUT, { recursive: true, force: true });
-await mkdir(OUT, { recursive: true });
 
 /* Mascot pet: list every GIF in src/assets/pet so pet.js can pick one at random. Drop new GIFs in and rebuild.
    A GIF with a small WebP version (npm run media) is published as WebP only; otherwise the GIF itself is used. */
@@ -45,8 +50,9 @@ if ((config.projects ?? []).length) await write('projects/index.html', t.project
 await write('skills/index.html', t.skillsPage(skills));
 for (const s of config.series) await write(`series/${s.id}/index.html`, t.seriesPage(s, posts));
 for (const p of posts) {
-  await write(`posts/${p.slug}/index.html`, t.postPage(p, posts));
   const out = path.join(OUT, 'posts', p.slug);
+  for (const f of p.files) await cp(path.join(p.srcDir, f), path.join(out, f));
+  await write(`posts/${p.slug}/index.html`, t.postPage(p, posts));
   if (p.slides.length) await cp(path.join(p.srcDir, 'slides'), path.join(out, 'slides'), { recursive: true });
   const media = path.join(MEDIA, 'posts', p.slug);
   if (existsSync(media)) await cp(media, out, { recursive: true });
@@ -56,4 +62,6 @@ await write('feed.xml', t.feedXml(posts));
 await write('sitemap.xml', t.sitemapXml(posts));
 await write('robots.txt', `User-agent: *\nAllow: /\n${SITE_URL ? `Sitemap: ${SITE_URL}/sitemap.xml\n` : ''}`);
 
-console.log(`Built ${posts.length} post(s), ${config.series.length} series, ${skills.length} skill(s) -> dist/ (base "${BASE}")`);
+await rm(DIST, { recursive: true, force: true });
+await rename(OUT, DIST).catch(() => cp(OUT, DIST, { recursive: true })); // copying is for a dist/ on another disk
+console.log(`Built ${posts.length} post(s), ${config.series.length} series, ${skills.length} skill(s) -> ${path.relative(ROOT, DIST)}/ (base "${BASE}")`);

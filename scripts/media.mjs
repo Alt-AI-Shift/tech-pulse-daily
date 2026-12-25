@@ -75,7 +75,8 @@ async function cover(input) {
   return [{ input: await back(-5, '#17301e'), left: 640, top: 0 }, { input: await back(4, '#20402a'), left: 640, top: 0 }, { input: img, left: 714, top: 57 }];
 }
 
-const posts = await loadPosts();
+// build.mjs runs next and explains what is wrong with a post
+const posts = await loadPosts().catch(() => process.exit(0));
 for (const p of posts) {
   for (const f of p.slides) {
     if (/\.svg$/i.test(f)) continue; // already small and sharp at any size
