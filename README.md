@@ -31,6 +31,7 @@ Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, 
 - **Search** (`/` or Ctrl+K): titles, tags and full article text, plus projects and skills. Small typos are corrected, and a result opens at the section that matched. The filter box on the home page looks at titles, topics and summaries, and can be shared as a link, like `/?q=playwright` or `/?series=tech-news`. Tags on a post link there. Both use `src/assets/search.js`; `tests/search.test.mjs` lists the searches that must keep working.
 - **Slides:** rest the pointer on a cover, then move sideways to flip through. On the post, swipe or open them full screen, and link to one slide with `#slide-3`.
 - **Articles:** list of sections that follows the reader on wide screens, reading progress, a clean print version, copy buttons on code, related posts.
+- **Calm:** "Stop animations" and "Hide the mascot" in the footer are remembered. The system's reduced-motion setting stops everything too.
 - **Share cards:** each post gets a 1200x630 image for LinkedIn and chat previews. The feed carries full articles.
 
 ## Images

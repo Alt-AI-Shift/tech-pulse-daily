@@ -6,10 +6,15 @@
   const root = document.documentElement;
 
   /* Rest: after half a minute without input the moving art stops, and starts again on the next touch, key or scroll.
-     app.js (3D mascot), pet.js and style.css (.asleep) follow the same signal. */
+     app.js (3D mascot), pet.js and style.css (.asleep) follow the same signal.
+     The footer button "Stop animations" makes the rest last (.calm). The choice is remembered. */
   const REST = 30000;
-  let restTimer = 0, lastInput = 0;
+  const KEY = 'tpd-motion';
+  let restTimer = 0, lastInput = 0, calm = false;
+  try { calm = localStorage.getItem(KEY) === 'off'; } catch {}
+  root.classList.toggle('calm', calm);
   const rest = (on) => {
+    on ||= calm;
     if (root.classList.contains('asleep') === on) return;
     root.classList.toggle('asleep', on);
     document.dispatchEvent(new Event('restchange'));
@@ -27,6 +32,21 @@
   for (const type of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'focus']) window.addEventListener(type, awake, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
   awake();
+
+  const button = document.querySelector('[data-motion-toggle]');
+  if (button && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // with reduced motion nothing moves anyway
+    const label = () => { button.textContent = calm ? 'Play animations' : 'Stop animations'; };
+    label();
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      calm = !calm;
+      try { localStorage.setItem(KEY, calm ? 'off' : 'on'); } catch {}
+      label();
+      root.classList.toggle('calm', calm);
+      rest(false);
+      document.dispatchEvent(new Event('calmchange'));
+    });
+  }
 
   const canvas = document.getElementById('bg');
   if (!canvas || !canvas.getContext) return;
@@ -107,7 +127,7 @@
 
   function onPointer(e) {
     const now = performance.now();
-    if (motion.matches || now - lastPointer < 30) return;
+    if (motion.matches || calm || now - lastPointer < 30) return;
     lastPointer = now;
     const cx = Math.floor(e.clientX / CELL), cy = Math.floor(e.clientY / CELL);
     for (let i = 0; i < 3; i++) {

@@ -209,7 +209,7 @@
       window.addEventListener('pageshow', (e) => { if (e.persisted) reopen(); });
     }
     /* how many results the full search has and the word it would correct to, for the home filter */
-    const look = (text) => load().then((ready) => { const r = ready.find(text); return { total: r.partial ? 0 : r.hits.length, fixed: r.fixed }; });
+    const look = (text) => load().then((ready) => { const r = ready.find(text); return { total: r.hits.length, fixed: r.fixed, partial: r.partial }; });
     return { open, look };
   })();
 
@@ -314,24 +314,24 @@
       deep.textContent = 'Search full articles';
       emptyTip.textContent = term ? 'This box looks at titles, topics and summaries. The full search also reads the articles.' : '';
       if (!term) return;
-      lookTimer = setTimeout(() => finder.look(term).then(({ total: n, fixed }) => {
+      lookTimer = setTimeout(() => finder.look(term).then(({ total: n, fixed, partial }) => {
         if (q.value.trim() !== term || empty.hidden) return;
-        const better = fixed ? index.find(fixed, { guess: false }) : null;
-        if (better?.hits.length && !better.partial) {
+        const better = fixed ? index.find(fixed, { guess: false, every: true }) : null;
+        if (better?.hits.length) {
           meant = fixed;
           deep.textContent = `Show posts on “${fixed}”`;
           emptyTip.textContent = `Did you mean “${fixed}”?`;
           return;
         }
         deep.hidden = !n;
-        deep.textContent = `Show ${n} ${n === 1 ? 'result' : 'results'}`;
-        emptyTip.textContent = n ? `The full search found it in ${n === 1 ? 'one other place' : `${n} other places`}.` : 'The full search has nothing either. Check the spelling or try one word.';
+        deep.textContent = partial ? 'Show closest matches' : `Show ${n} ${n === 1 ? 'result' : 'results'}`;
+        emptyTip.textContent = partial ? 'No article has all of these words, but some come close.' : n ? `The full search found it in ${n === 1 ? 'one other place' : `${n} other places`}.` : 'The full search has nothing either. Check the spelling or try one word.';
       }).catch(() => {}), 300);
     };
     const apply = (toPage = 1) => {
       const term = index ? q.value.trim() : '';
-      const found = term ? index.find(term, { guess: false }) : null;
-      const hit = new Set(found && !found.partial ? found.hits.map((x) => x.card) : []);
+      const found = term ? index.find(term, { guess: false, every: true }) : null;
+      const hit = new Set(found ? found.hits.map((x) => x.card) : []);
       const byText = term ? cards.filter((c) => hit.has(c)) : cards;
       const matched = byText.filter((c) => series === 'all' || c.dataset.series === series);
       cards.forEach((c) => { if (!matched.includes(c)) c.hidden = true; });
@@ -377,7 +377,9 @@
       if (!elsewhere) q.value = '';
       series = 'all';
       glide(() => { apply(); save(); });
-      chips[0].focus({ preventScroll: true }); // the button that had focus is gone now
+      /* the button that had focus is gone now, so carry on from the filters */
+      chips[0].focus({ preventScroll: true });
+      $('#posts').scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
     });
 
     /* The address holds the filter (?q=playwright, ?series=tech-news) and the history entry holds the page number,
@@ -542,7 +544,7 @@
     const MOVE = 12; // px sideways before the slide changes
     $$('.thumb[data-flip]').forEach((thumb) => {
       const img = $('img', thumb);
-      const list = thumb.dataset.flip.split(' ');
+      const list = thumb.dataset.flip.split(' ').map((u) => (devicePixelRatio > 1 ? u.replace(/\/s\/([^/]+\.webp)$/, '/m/$1') : u)); // the size the cover itself has
       const { srcset } = img;
       let bars = null;
       let at = 0;

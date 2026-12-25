@@ -14,7 +14,8 @@
   const base = new URL('pet/', script.src);
   const root = document.documentElement;
   const button = document.querySelector('[data-pet-toggle]');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = () => reduced || root.classList.contains('calm'); // the footer's "Stop animations", see bg.js
   const net = navigator.connection;
   const lean = !!net?.saveData || /2g/.test(net?.effectiveType ?? '') || matchMedia('(prefers-reduced-data: reduce)').matches;
   const store = (area, key, value) => { try { if (value === undefined) return area().getItem(key); area().setItem(key, value); } catch {} return null; };
@@ -76,6 +77,8 @@
     for (let y = r.bottom - 4; y > r.top - 14; y -= 14) {
       for (let x = r.left; x <= r.right; x += Math.max(12, (r.right - r.left) / 6)) {
         const el = document.elementFromPoint(x, Math.max(y, r.top));
+        // while a filter change is still gliding the browser only reports the page itself, so nobody can tell yet: look again
+        if (el === root && r.bottom <= document.body.getBoundingClientRect().bottom + 1) { later(); return false; }
         if (el && !seen.has(el)) { seen.add(el); if (busy(el, r)) return false; }
       }
     }
@@ -100,12 +103,12 @@
     checked = performance.now();
     if (!clip || !fit(clip)) clip = pick();
     const size = clip && fit(clip);
-    const show = !!size && free(size);
+    const gif = !!clip && /\.gif$/i.test(clip.src);
+    const show = !!size && !(gif && still()) && free(size); // a raw GIF cannot be held still
     if (show) {
       img.width = size.w;
       img.height = size.h;
-      const gif = /\.gif$/i.test(clip.src);
-      const src = new URL(encodeURIComponent(still ? clip.src.replace(/\.webp$/, '-still.webp') : clip.src), base).href;
+      const src = new URL(encodeURIComponent(still() ? clip.src.replace(/\.webp$/, '-still.webp') : clip.src), base).href;
       if (img.src !== src) {
         if (gif) greenKey();
         img.classList.toggle('green', gif);
@@ -141,7 +144,6 @@
   const start = async () => {
     root.classList.add('has-pet');
     all ??= await fetch(new URL('pets.json', base)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    if (still) all = all.filter((c) => !/\.gif$/i.test(c.src)); // a raw GIF cannot be held still
     if (!all.length) { root.classList.remove('has-pet'); return; }
     if (off || box) return;
     n = Number(store(() => sessionStorage, `${KEY}-n`)) || 0;
@@ -154,12 +156,13 @@
     box.append(img);
     document.body.appendChild(box);
     place();
-    if (!still && all.length > 1) next();
+    if (!reduced && all.length > 1) next();
   };
   const stop = () => { clearTimeout(timer); clearTimeout(settle); box?.remove(); box = clip = null; root.classList.remove('has-pet'); };
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', later, { passive: true });
+  document.addEventListener('calmchange', place);
   new ResizeObserver(later).observe(document.body); // filters, open sections and late images move the page
 
   if (button) {

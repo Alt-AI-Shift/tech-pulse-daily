@@ -1,6 +1,6 @@
 /* Matching for the search dialog and the home filter. No page access here, so tests/search.test.mjs can run it in Node.
    make(items) reads items like { title, tags, group, type, sum, parts: [[id, heading, text], ...] } and returns:
-     find(query, { guess }) { hits, terms, fixed, partial }
+     find(query, { guess, every }) { hits, terms, fixed, partial }
      about(item, terms)     the part of the item to show under its title
    mark(text, terms)        [[piece, isMatch], ...] */
 globalThis.tpdSearch = (() => {
@@ -10,9 +10,10 @@ globalThis.tpdSearch = (() => {
   const wordsOf = (low) => low.match(/[\p{L}\p{N}]+/gu) ?? [];
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  const SMALL = new Set('a an and are as at be by can did do does for from how i in is it its my of on or should that the this to vs was what when where which who why will with you your'.split(' '));
+  const SMALL = new Set('a an and are as at be because but by can did do does for from has have how i if in is it its just me much my of on or really should so that the there this to vs was we were what when where which who why will with you your'.split(' '));
   const ALIAS = { e2e: ['end', 'to', 'end'], js: ['javascript'] };
   const WEIGHT = { title: 12, tags: 7, heads: 5, sum: 4, group: 3, text: 1 };
+  const CLOSE = 0.5; // an item without some of the words is shown when it scores at least this share of the best one
 
   /* other endings of the same word: agents/agent, libraries/library, upscaling/upscaler */
   const endings = (w) => {
@@ -22,7 +23,7 @@ globalThis.tpdSearch = (() => {
     else if (/[^sui]s$/.test(w) && w.length > 3 && w !== 'news') out.push([w.slice(0, -1), 0.9]);
     if (/[^aeiou]y$/.test(w)) out.push([`${w.slice(0, -1)}ies`, 0.9]);
     const root = w.replace(/(ing|ed|ers?)$/, '');
-    if (root !== w && root.length >= 5) out.push([root, 0.5]);
+    if (root !== w && root.length >= 4) out.push([root, 0.5, root.length === 4]); // working: "work", but not "workflow"
     return out;
   };
 
@@ -34,9 +35,9 @@ globalThis.tpdSearch = (() => {
     return {
       words,
       size: words.join('').length,
-      forms: forms.map(([form, q]) => {
+      forms: forms.map(([form, q, whole]) => {
         const all = Array.isArray(form) ? form : [...words.slice(0, -1), form];
-        return { re: new RegExp(all.map(escRe).join('[^a-z0-9.,;:!?\\n]{0,2}'), 'g'), q, size: all.join('').length };
+        return { re: new RegExp(all.map(escRe).join('[^a-z0-9.,;:!?\\n]{0,2}'), 'g'), q, whole, size: all.join('').length };
       }),
     };
   };
@@ -48,13 +49,13 @@ globalThis.tpdSearch = (() => {
   /* every place a term matches in a text, as [start, end, quality] */
   const places = (text, low, term, short) => {
     const out = [];
-    for (const { re, q, size } of term.forms) {
+    for (const { re, q, size, whole } of term.forms) {
       for (const m of low.matchAll(re)) {
         const end = m.index + m[0].length;
         /* a word can also start at a capital inside a name: "hub" in GitHub */
         const starts = !isWord(low[m.index - 1]) || !isWord(low[m.index]) || (/[a-z]/.test(text[m.index - 1]) && /[A-Z]/.test(text[m.index]));
         const ends = !isWord(low[end]) || !isWord(low[end - 1]);
-        if (starts ? !ends && size < 3 && !short : size < 5) continue;
+        if (whole ? !(starts && ends) : starts ? !ends && size < 3 && !short : size < 5) continue;
         if (out.some(([a, b]) => m.index < b && end > a)) continue;
         out.push([m.index, end, q * (starts ? (ends ? 1 : 0.8) : 0.4)]);
       }
@@ -64,7 +65,7 @@ globalThis.tpdSearch = (() => {
 
   const mark = (text, terms) => {
     const low = fold(text);
-    const all = terms.filter((t) => t.size > 1).flatMap((t) => places(text, low, t, true)).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    const all = terms.flatMap((t) => places(text, low, t, t.size > 1)).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
     const out = [];
     let at = 0;
     for (const [from, to] of all) {
@@ -167,8 +168,9 @@ globalThis.tpdSearch = (() => {
       return low <= (word.length >= 8 ? 2.5 : 1.5) ? pick : null;
     };
 
-    /* guess: replace a word that is nowhere on the site with the closest one that is */
-    const find = (query, { guess = true } = {}) => {
+    /* guess: replace a word that is nowhere on the site with the closest one that is.
+       every: only items that have all the words. Otherwise items without some of them follow, when they fit well. */
+    const find = (query, { guess = true, every = false } = {}) => {
       let words = splitQuery(query);
       if (!words.length) return { hits: [], terms: [], fixed: '', partial: false };
       /* "play wright" is on the site as one word, so look for it as one */
@@ -195,15 +197,18 @@ globalThis.tpdSearch = (() => {
 
       /* rare words say more about what someone wants than words found everywhere */
       const rare = scores.map((s) => Math.log(1 + docs.length / (s.filter(Boolean).length || 1)));
-      let rows = docs.map((d, i) => {
+      const all = rare.reduce((a, b) => a + b, 0);
+      const rows = docs.map((d, i) => {
         const got = scores.filter((s) => s[i]).length;
+        const share = scores.reduce((sum, s, n) => sum + (s[i] ? rare[n] : 0), 0) / all;
         let score = scores.reduce((sum, s, n) => sum + s[i] * rare[n], 0);
         if (phrase && got) for (const f of d.fields) if (places(f.text, f.low, phrase, false).length) score += WEIGHT[f.name] * 1.5;
-        return { item: d.item, got, score };
-      }).filter((r) => r.got);
-      const most = Math.max(0, ...rows.map((r) => r.got));
-      rows = rows.filter((r) => r.got === most).sort((a, b) => b.score - a.score);
-      return { hits: rows.map((r) => r.item), terms, fixed: changed ? terms.map((t) => t.words.join(' ')).join(' ') : '', partial: most < terms.length && rows.length > 0 };
+        return { item: d.item, got, score: score * share * share };
+      }).filter((r) => r.got).sort((a, b) => b.score - a.score);
+      const partial = rows.length > 0 && !rows.some((r) => r.got === terms.length);
+      const enough = (rows[0]?.score ?? 0) * CLOSE;
+      const hits = rows.filter((r) => (r.got === terms.length || (!every && r.score >= enough)));
+      return { hits: hits.map((r) => r.item), terms, fixed: changed ? terms.map((t) => t.words.join(' ')).join(' ') : '', partial };
     };
 
     const about = (item, terms) => {
@@ -211,6 +216,7 @@ globalThis.tpdSearch = (() => {
       const shown = seen(`${item.title}\n${item.group ?? ''}`);
       const missing = terms.filter((t) => !shown.has(t));
       const count = (text) => { const s = seen(text); return missing.filter((t) => s.has(t)).length; };
+      const show = missing.length ? missing : terms; // the title already shows the others
       let best = count(item.sum ?? ''), part = null;
       if (best < missing.length) {
         for (const p of item.parts ?? []) {
@@ -218,7 +224,7 @@ globalThis.tpdSearch = (() => {
           if (n > best) { best = n; part = p; }
         }
       }
-      return part ? { id: part[0], heading: part[1], text: excerpt(part[2], terms) } : { id: '', heading: '', text: excerpt(item.sum ?? '', terms) };
+      return part ? { id: part[0], heading: part[1], text: excerpt(part[2], show) } : { id: '', heading: '', text: excerpt(item.sum ?? '', show) };
     };
 
     return { find, about };

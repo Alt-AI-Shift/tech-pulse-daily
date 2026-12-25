@@ -165,7 +165,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .page-intro { grid-area: intro; padding: 12px 0 28px; }
 .page-intro .lede { text-wrap: balance; }
 .page-intro .actions { margin-top: 20px; }
-.page-facts { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 12px 0 0; color: var(--muted); font-size: .875rem; }
+.page-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; margin: 12px 0 0; color: var(--muted); font-size: .875rem; }
 .mascot-head { --mh: 150px; grid-area: pose; align-self: end; margin-right: 24px; }
 .btn svg { flex: none; }
 .socials { display: flex; gap: 10px; list-style: none; margin: 24px 0 0; padding: 0; }
@@ -255,6 +255,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .meta { --gap: 32px; margin: auto 0 0; display: flex; flex-wrap: wrap; gap: 2px var(--gap); clip-path: inset(-8px -8px -8px -5px); color: var(--muted); font-size: .8125rem; }
 .meta.big { font-size: .9375rem; margin: 12px 0 0; }
 .meta > * { position: relative; }
+:is(.meta, .page-facts) a { display: inline-block; padding: 3px 0; margin: -1px 0; } /* at least 24px to tap */
 .meta > * + *::before { content: ''; position: absolute; top: calc(50% - 2px); left: calc(var(--gap) / -2 - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
 .empty { text-align: center; padding: 48px 16px; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius); }
 .empty p { margin: 0 0 16px; overflow-wrap: anywhere; }
@@ -279,12 +280,15 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 
 /* titles are white and take the series colour on hover or keyboard focus */
 .card h3, .card h2, .series-card h3, .featured-title { transition: color .2s; }
-.card:hover :is(h2, h3), .card-link:focus-visible :is(h2, h3), .series-card:hover h3, .series-card:focus-visible h3, .featured:hover .featured-title, .featured:focus-visible .featured-title, .chip[data-filter]:not([data-filter="all"]):hover { color: var(--accent); }
+.card:hover :is(h2, h3), .card-link:focus-visible :is(h2, h3), .series-card:hover h3, .series-card:focus-visible h3, .featured:hover .featured-title, .featured:focus-visible .featured-title, .chip[data-filter]:not([data-filter="all"]):hover { color: var(--accent-up); }
+/* the lighter hover background needs a lighter series colour to keep 4.5:1 */
+:is(.card, .series-card, .featured, .chip, .about-projects a) { --accent-up: color-mix(in srgb, var(--accent) 60%, var(--text)); }
 
 /* series */
 .series-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .series-card { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; min-height: 172px; padding: 22px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: background-color .2s, border-color .2s, transform .2s var(--ease); }
 .series-card:hover { background: var(--surface-2); border-color: var(--accent); transform: translateY(-2px); color: var(--text); }
+.series-card:hover .series-count { color: var(--accent-up); }
 .series-text { display: flex; flex-direction: column; gap: 8px; }
 .series-card p { margin: 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
 .series-count { margin-top: auto; padding-top: 8px; color: var(--accent); font-size: .875rem; font-weight: 700; }
@@ -330,8 +334,9 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .about-projects a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: background-color .2s, border-color .2s; }
 .about-projects a:hover { background: var(--surface-2); border-color: var(--accent); }
 .about-projects strong { transition: color .2s; }
-.about-projects a:is(:hover, :focus-visible) strong { color: var(--accent); }
+.about-projects a:is(:hover, :focus-visible) strong { color: var(--accent-up); }
 .about-projects span { color: var(--accent); font-size: .8125rem; font-weight: 600; }
+.about-projects a:hover span { color: var(--accent-up); }
 .about-projects small { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; line-height: 1.45; }
 
 /* post page */
@@ -559,6 +564,8 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .nav > :nth-child(6) { --i: 5; }
   .nav > .btn { transform: translateY(14px) scale(.92); }
   .nav .mascot-menu { display: block; position: absolute; right: 22px; bottom: 76px; --mh: 92px; animation: none; opacity: 0; transform: translateY(26px) scale(.85); transition: opacity .3s, transform .6s var(--spring); }
+  .nav:not(.open) .mascot-menu { display: none; } /* so it is only downloaded when the menu opens */
+  @starting-style { .nav.open .mascot-menu { opacity: 0; transform: translateY(26px) scale(.85); } }
   .nav.open .mascot-menu { opacity: 1; transform: none; transition-delay: .4s; animation: mascot-bob 4.8s ease-in-out 1.1s infinite; }
   .btn-small { margin: 8px 0 0; }
   /* open menu: the page behind is dimmed and does not scroll. Zero height when closed, so it never makes the page longer. */
@@ -652,6 +659,8 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* Three bobs when it comes into view, not forever: even a 3px bob repaints the page 60 times a second.
    app.js marks the ones in view, so the others wait their turn. */
 .js-seen .mascot:not(.seen), .asleep .mascot { animation-play-state: paused; }
+/* "Stop animations" in the footer */
+.calm :is(.mascot, .mascot3d) { animation: none !important; }
 @keyframes mascot-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(-.6deg); } }
 .mascot3d { display: block; height: var(--mh, 200px); width: var(--mh, 200px); max-width: none; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); animation: mascot-in .8s var(--ease) both; }
 .featured-wrap { position: relative; }
@@ -729,4 +738,13 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .post-side { display: block !important; order: 3; margin-top: 20pt; }
   .viewer { break-inside: avoid; }
   .slides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: none; }
+}
+
+/* Windows contrast themes drop backgrounds and shadows, so what they say needs a line or a system colour */
+@media (forced-colors: active) {
+  .burger i { background: ButtonText; }
+  .finder-list a[aria-selected="true"], .page-btn.current { outline: 2px solid Highlight; outline-offset: -2px; }
+  .chip[aria-pressed="true"] { border: 2px solid Highlight; }
+  .finder-top:has(input:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+  .status-dot, .flip-bars i.on { background: CanvasText; }
 }

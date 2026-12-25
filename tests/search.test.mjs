@@ -28,6 +28,8 @@ const queries = [
   ['how to test ai agents', SLEEP, PW], ['who checks it?', CHECKS], ['when does dispatch turn off', DISPATCH],
   // not all words are on the site: the closest post
   ['playwright cypress', PW], ['dispatch shut down', DISPATCH],
+  // filler words and extra words do not push the right post out
+  ['why did my dispatch stop working', DISPATCH], ['dispatch replacement', DISPATCH], ['are layoffs really because of ai', CUTS], ['difference between mcp and skills', SKILLS],
   // not on the site: no guess from a word that only looks alike
   ['rust'], ['jest'], ['react'], ['x'.repeat(5000)],
 ];
