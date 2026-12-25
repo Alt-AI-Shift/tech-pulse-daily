@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { frontProblems, parseFront, loadPosts, related, configProblems, cleanSkills } from '../lib/content.mjs';
 import { config } from '../lib/context.mjs';
 
-const good = { title: 'T', date: '2026-12-01', series: 'tech-news', summary: 'S', tags: ['a'] };
+const [first] = config.series; // the real names may change
+const good = { title: 'T', date: '2026-12-01', series: first.id, summary: 'S', tags: ['a'] };
 test('good front matter passes', () => assert.deepEqual(frontProblems(good), []));
 test('mistakes are named', () => {
   assert.match(frontProblems({ ...good, date: '2026-02-30' })[0], /real day/);
   assert.match(frontProblems({ ...good, date: '1 Dec' })[0], /YYYY-MM-DD/);
-  assert.match(frontProblems({ ...good, series: 'nope' })[0], /not in site\.config\.json.*tech-news/);
+  assert.match(frontProblems({ ...good, series: 'nope' })[0], new RegExp(`not in site\\.config\\.json.*${first.id}`));
   assert.match(frontProblems({ ...good, linkedin: 'lnkd.in/x' })[0], /https/);
   assert.equal(frontProblems({}).length, 4);
 });
@@ -50,9 +51,8 @@ test('site.config.json: the real file is fine, unsafe or missing values are name
   assert.deepEqual(configProblems(), []);
   const broken = structuredClone(config);
   broken.series[0].accent = 'red;"><script>';
-  broken.projects[0].links[0].url = 'javascript:alert(1)';
-  delete broken.projects[0].points;
-  broken.series[1].id = '../x';
+  broken.projects = [{ id: 'p', title: 'P', accent: '#fff', status: 'Built', summary: 'S', tags: [], links: [{ label: 'Go', url: 'javascript:alert(1)' }] }];
+  broken.series.push({ ...broken.series[0], id: '../x' });
   broken.author.youtube = 'youtube.com/@x';
   const text = configProblems(broken).join('\n');
   for (const re of [/accent must be/, /link must be/, /points must be a list/, /id may only/, /author\.youtube/]) assert.match(text, re);
@@ -61,7 +61,7 @@ test('skills from the other repo keep only known fields with safe values', () =>
   const [a, b, ...rest] = cleanSkills([
     { id: 'ok', name: 'A\u202eb\n c', description: 'x'.repeat(5000), accent: 'red"onload=x', mascot: '../../x', extra: 1 },
     { id: 'styled', accent: '#7fa877', mascot: 'notebook' },
-    { id: 'ok', name: 'twice' }, { id: '"><script>' }, { id: 'main' }, { name: 'no id' }, null,
+    { id: 'ok', name: 'twice' }, { id: '"><script>' }, { name: 'no id' }, null,
   ]);
   assert.deepEqual([Object.keys(a), a.name, a.description.length], [['id', 'name', 'description'], 'A b c', 1024]);
   assert.deepEqual(b, { id: 'styled', name: 'styled', description: '', accent: '#7fa877', mascot: 'notebook' });

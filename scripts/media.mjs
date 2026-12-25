@@ -4,9 +4,10 @@
 //   mascot3d posters -> WebP
 // Output goes to .cache/media (not committed). build.mjs uses it when present and falls back to the
 // originals when not, so the site still builds without sharp. Unchanged files are skipped.
-// A file that cannot be read does not stop the others: it is listed at the end and the exit code is 1.
+// A file that cannot be read does not stop the others: it is listed at the end and the exit code is 2,
+// which stops the deploy: the original would be just as broken on the site.
 import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
@@ -34,7 +35,7 @@ const job = (key, from, inputs, make) => jobs.push(async () => {
   const hash = createHash('sha1').update(`${VERSION}|`);
   for (const i of inputs) hash.update(i);
   const id = hash.digest('hex');
-  if (old[key]?.id === id && old[key].files.every((f) => existsSync(path.join(MEDIA, f)))) { next[key] = old[key]; return; }
+  if (old[key]?.id === id && old[key].files.every((f) => statSync(path.join(MEDIA, f), { throwIfNoEntry: false })?.size > 0)) { next[key] = old[key]; return; }
   const files = await make().catch((e) => { failed.push(`${path.relative(ROOT, from)}: ${e.message.trim().split('\n')[0]}`); });
   if (!files) return;
   for (const [rel, buf] of Object.entries(files)) {
@@ -114,7 +115,7 @@ for (const p of posts) {
 
 const mascotFile = path.join(ROOT, 'src', 'assets', 'mascot', 'present.webp');
 const mascot = await readFile(mascotFile);
-job('og:site', mascotFile, [mascot, config.tagline, config.title, fontBytes], async () => {
+job('og:site', mascotFile, [mascot, config.tagline, config.title, config.author.instagramHandle ?? '', fontBytes], async () => {
   const m = await sharp(mascot).resize({ height: 470, width: 500, fit: 'inside' }).toBuffer({ resolveWithObject: true });
   return { 'og.jpg': await shareCard({ title: config.tagline, label: config.author.instagramHandle ?? '', accent: '#e8702a', art: [{ input: m.data, left: 1180 - m.info.width, top: 630 - m.info.height }] }) };
 });
@@ -133,7 +134,8 @@ for (const f of (await readdir(art3d).catch(() => [])).filter((x) => /-poster\.p
 // Pet GIFs have a green screen. How much greener a pixel is than its red and blue says how much of the screen shows through.
 // Dark clothes and outlines are not green at all, so they stay solid. The screen's own colour is read from the top edge of each clip.
 const petDir = path.join(ROOT, 'src', 'assets', 'pet');
-for (const f of (await readdir(petDir).catch(() => [])).filter((x) => /^[^.].*\.gif$/i.test(x))) {
+const pets = process.env.MEDIA_SKIP === 'pet' ? [] : await readdir(petDir).catch(() => []); // the tests skip them: they take the longest
+for (const f of pets.filter((x) => /^[^.].*\.gif$/i.test(x))) {
   const file = path.join(petDir, f);
   const src = await readFile(file);
   job(`pet:${f}`, file, [src], async () => {
@@ -202,5 +204,5 @@ await writeFile(manifestFile, JSON.stringify(next));
 console.log(`media: ${made} made, ${total - made - failed.length} already up to date`);
 if (failed.length) {
   console.error(`media: ${failed.length} file(s) could not be read. Export them again:\n  - ${failed.join('\n  - ')}`);
-  process.exit(1);
+  process.exit(2);
 }

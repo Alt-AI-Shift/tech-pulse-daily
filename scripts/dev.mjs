@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const port = Number(process.env.PORT || 4173);
 
-const run = (file) => spawnSync(process.execPath, [path.join(root, file)], { stdio: 'inherit', env: { ...process.env, SITE_BASE: '/', SITE_URL: '', SITE_OUT: '' } }).status === 0;
+const run = (file) => spawnSync(process.execPath, [path.join(root, file)], { stdio: 'inherit', env: { ...process.env, SITE_BASE: '/', SITE_URL: '', SITE_OUT: '', SITE_DRAFTS: '1' } }).status === 0;
 // Small images are optional, so a problem there does not stop the pages.
 const build = () => { run('scripts/media.mjs'); return run('build.mjs'); };
 const waiting = 'Waiting for a fix. The page updates when you save.';

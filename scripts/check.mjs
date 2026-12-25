@@ -85,7 +85,8 @@ for (const [page, { html, ids }] of pages) {
   const canonical = markup.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
   if (canonical == null ? !/<meta name="robots" content="noindex">/.test(markup) : resolve(page, unesc(canonical))?.file !== page) bad(`canonical address is ${canonical ?? 'missing'}`);
   // Looks at names, dates and attributes only: the text of an article may well be about undefined.
-  if (/="(?:undefined|null|NaN|[^"]*(?:\[object Object\]|Invalid Date)[^"]*)"|<(?:title|h1|time|\w+ class="[^"]*")[^>]*>\s*(?:undefined|null|NaN|Invalid Date|\[object Object\])\s*</.test(markup.replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, ''))) bad('shows "undefined" or another missing value');
+  const own = markup.replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, '').replace(/\s(?:content|alt|title|aria-label|data-search)="[^"]*"/g, '');
+  if (/="(?:undefined|null|NaN|[^"]*(?:\[object Object\]|Invalid Date)[^"]*)"|<(?:title|h1|time|\w+ class="[^"]*")[^>]*>\s*(?:undefined|null|NaN|Invalid Date|\[object Object\])\s*</.test(own)) bad('shows "undefined" or another missing value');
 
   // Only a note: a post may show these on purpose.
   const prose = markup.match(/<div class="prose">([\s\S]*?)<aside/)?.[1].replace(/<(pre|code)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]*>/g, ' ') ?? '';

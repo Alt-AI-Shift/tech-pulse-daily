@@ -12,11 +12,19 @@ This creates `content/posts/my-post-slug/` with a `post.md` and an empty `slides
 
 1. Edit `post.md`. The text under the front matter supports headings, lists (nested too), bold, italic, links, quotes, tables, images and code blocks. Name the language after the three backticks (` ```yaml `, ` ```diff `) to get colours. Numbered steps keep their numbers when a code block sits between them. To show an image, put it next to `post.md` and write `![what it shows](my-image.png)`. A link to another page of the site starts with a slash: `[skills](/skills/)`. `<!-- notes -->` are not published.
 2. Export your carousel slides as images and put them in `slides/` named `01.png`, `02.png` and so on. PNG, JPG, WebP and SVG all work.
-3. Optional: add `slides.txt` next to `post.md`, one line per slide, saying what each slide shows. Screen readers read it out, because they cannot read text inside a picture.
+3. Optional: add `slides.txt` next to `post.md`, one line per slide, saying what each slide shows. Leave a line empty for a slide without text. Screen readers read it out, because they cannot read text inside a picture.
 4. Set `linkedin:`, `instagram:` and `youtube:` to the addresses of the same post there. Each one you fill in is listed under the slides as "Also on".
 5. Set `series:` to one of the ids in `site.config.json`.
+6. Look at it with `npm run dev` (see [Preview locally](#preview-locally)).
+7. Publish it: commit the new folder and get it onto `main`, either with a pull request or directly. The site updates a few minutes later.
 
-Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, `linkedin`, `instagram`, `youtube`, and `draft: true` to hide a post. The build stops with a clear message if the title, date, series or summary is missing or wrong, an image is missing or a code block is not closed, so the live site stays as it was.
+```bash
+git add content/posts/my-post-slug
+git commit -m "Add post: my-post-slug"
+git push
+```
+
+Front matter fields: `title`, `date` (YYYY-MM-DD), `series`, `tags`, `summary`, `linkedin`, `instagram`, `youtube`, and `draft: true` to hide a post from the live site (`npm run dev` still shows it). The build stops with a clear message if the title, date, series or summary is missing or wrong, an image is missing or damaged, or a code block or note is not closed, so the live site stays as it was.
 
 ## What readers get
 

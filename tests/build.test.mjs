@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { project, post, PNG } from './helpers.mjs';
@@ -81,8 +82,83 @@ test('new-post makes a post that must be filled in before it builds', (t) => {
   assert.equal(p.run('scripts/new-post.mjs', { args: ['My', '\u00c9t\u00e9 post'] }).code, 0);
   const r = p.run('build.mjs');
   assert.equal(r.code, 1);
-  assert.deepEqual(r.out.match(/my-ete-post\/post\.md: (\w+)/g)?.map((x) => x.split(' ')[1]), ['title', 'summary']);
-  writeFileSync(p.file('content/posts/my-ete-post/post.md'), read(p, 'content/posts/my-ete-post/post.md').replace('Your post title', 'Mine').replace(/summary: .*/, 'summary: Mine.'));
+  assert.deepEqual(r.out.match(/my-ete-post\/post\.md: (\w+)/g)?.map((x) => x.split(' ')[1]), ['title', 'summary', 'the']);
+  writeFileSync(p.file('content/posts/my-ete-post/post.md'), read(p, 'content/posts/my-ete-post/post.md').replace('Your post title', 'Mine').replace(/summary: .*/, 'summary: Mine.').replace(/Paste the .*/, 'Text.'));
   const again = p.run('build.mjs');
   assert.equal(again.code, 0, again.out);
+});
+
+test('the scripts sent to readers have no syntax errors', () => {
+  const dir = new URL('../src/assets/', import.meta.url);
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+    const r = spawnSync(process.execPath, ['--check', new URL(f, dir).pathname], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  }
+});
+
+const order = (text, ...parts) => { const at = parts.map((x) => text.indexOf(x)); assert.ok(at.every((n) => n >= 0) && at.every((n, i) => !i || n > at[i - 1]), `${parts.join(' < ')} -> ${at}`); };
+test('a post page has its slides in order, their text, dates, links and neighbours', (t) => {
+  const p = project(t, {
+    old: post({ title: 'Oldest', date: '2026-01-02', tags: '[zebra]' }),
+    mid: post({ title: 'Middle', date: '2026-02-03', tags: '[qa, ai]', linkedin: 'https://l.dev/1', youtube: 'https://y.dev/2' }, '## First part\n\nText.\n\n## Second part\n\nText.\n\n## Third part\n\nText.'),
+    new: post({ title: 'Newest', date: '2026-03-04', tags: '[qa, ai]' }),
+  });
+  for (const f of ['1.png', '2.png', '10.png', 'notes.key']) p.write(`content/posts/mid/slides/${f}`, PNG);
+  p.write('content/posts/mid/slides.txt', 'The "cover" <b>\n\nLast one.\n');
+  p.write('content/skills.json', JSON.stringify([{ id: 'install', name: 'My tool', description: 'Does <b>it</b>. Use when <img src=x onerror=alert(1)> breaks.' }]));
+  const built = p.run('build.mjs');
+  assert.equal(built.code, 0, built.out);
+  const html = read(p, 'dist/posts/mid/index.html');
+  order(html, 'slides/1.png"', 'slides/2.png"', 'slides/10.png"');
+  assert.match(html, /alt="Slide 1 of 3: The &quot;cover&quot; &lt;b&gt;"/);
+  assert.match(html, /alt="Slide 2 of 3"/);
+  assert.match(html, /alt="Slide 3 of 3: Last one\."/);
+  assert.ok(!existsSync(p.file('dist/posts/mid/slides/notes.key')), 'only slides are published');
+  assert.match(html, /<time datetime="2026-02-03">Feb 3, 2026</);
+  assert.match(html, /property="og:image" content="https:\/\/x\.dev\/blog\/posts\/mid\/slides\/1\.png"/);
+  assert.match(html, /data-copy="https:\/\/x\.dev\/blog\/posts\/mid\/"/);
+  assert.match(html, /Also on <a href="https:\/\/l\.dev\/1"[^>]*>LinkedIn<\/a> <a href="https:\/\/y\.dev\/2"[^>]*>YouTube</);
+  order(html, 'href="#first-part"', 'href="#second-part"', 'href="#third-part"', 'id="first-part"');
+  const pager = html.match(/<nav class="pager"[\s\S]*?<\/nav>/)[0];
+  assert.match(pager, /Newer[\s\S]*Newest/);
+  assert.match(pager, /Older[\s\S]*Oldest/);
+  order(html.slice(html.indexOf('id="related-title"')), 'posts/new/', 'posts/old/');
+  order(read(p, 'dist/feed.xml'), '<title>Newest', '<title>Middle', '<title>Oldest');
+  const skills = read(p, 'dist/skills/index.html');
+  assert.ok(skills.includes('claude-skills/skills/install ~/.claude/skills/'), 'install command names the skill folder');
+  assert.doesNotMatch(skills, /<img src=x|<b>it/);
+  const r = p.run('scripts/check.mjs');
+  assert.equal(r.code, 0, r.out);
+});
+
+test('posts about missing values, and a site without projects, pass the check', (t) => {
+  const p = project(t, { 'a-post': post({ title: 'Why your page says [object Object]', summary: 'Safari shows Invalid Date and Chrome does not.', tags: '["null", undefined]' }, '## Slides top\n\n## Main') }, { projects: [] });
+  p.write('content/skills.json', JSON.stringify([{ id: 'null', name: 'null', description: 'undefined' }]));
+  assert.equal(p.run('build.mjs').code, 0);
+  const r = p.run('scripts/check.mjs');
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(read(p, 'dist/index.html'), /projects\//);
+});
+
+test('slides that would not show and unclosed notes are named; drafts only show in the preview', (t) => {
+  const p = project(t);
+  const fails = (why) => { const r = p.run('build.mjs'); assert.equal(r.code, 1); assert.match(r.out, why); };
+  p.write('content/posts/a-post/slides/01.heic', 'x');
+  fails(/01\.heic would not show/);
+  rmSync(p.file('content/posts/a-post/slides'), { recursive: true });
+  p.write('content/posts/a-post/slides/01.png', PNG);
+  p.write('content/posts/a-post/slides.txt', 'one\ntwo');
+  fails(/2 lines for 1 slides/);
+  rmSync(p.file('content/posts/a-post/slides.txt'));
+  p.write('content/posts/a-post/post.md', post({}, 'Hi <!-- todo'));
+  fails(/never closed with -->/);
+  p.write('content/posts/a-post/post.md', post());
+  p.write('content/posts/later/post.md', post({ title: 'Later', draft: 'true' }));
+  p.write('content/posts/half/post.md', '---\ntitle: Half\ndraft: true\n---\n');
+  const r = p.run('build.mjs', { env: { SITE_DRAFTS: '1' } });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /Draft not shown yet[\s\S]*half\/post\.md: date/);
+  assert.match(read(p, 'dist/posts/later/index.html'), /Draft, only in this preview/);
+  assert.equal(p.run('build.mjs').code, 0);
+  assert.ok(!existsSync(p.file('dist/posts/later')));
 });

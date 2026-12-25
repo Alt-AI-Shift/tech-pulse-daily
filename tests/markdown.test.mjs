@@ -70,7 +70,13 @@ test('escapes, entities, comments and code spans', () => {
   assert.equal(inline('\\*a\\* \\[x\\](y) 1986\\. C:\\dir'), '*a* [x](y) 1986. C:\\dir');
   assert.equal(inline('&copy; &#8212; &lt;b&gt; AT&T &bogus; `&copy;`'), '\u00a9 \u2014 &lt;b&gt; AT&amp;T &amp;bogus; <code>&amp;copy;</code>');
   assert.equal(inline('``a ` b``'), '<code>a ` b</code>');
-  assert.equal(html('a <!-- note --> b\n\n<!-- one\n\ntwo -->\n\nc').replace(/\s+/g, ' '), '<p>a b</p> <p>c</p>');
+  const flat = (s) => html(s).replace(/\s+/g, ' ');
+  assert.equal(flat('a <!-- note --> b\n\n<!-- one\n\ntwo -->\n\nc'), '<p>a b</p> <p>c</p>');
+  assert.equal(flat('Hello <!-- one\n\ntwo --> after'), '<p>Hello after</p>');
+  assert.doesNotMatch(flat('- a <!-- one\n\n  two -->\n- b\n\n> c <!-- one\n> two -->'), /one|two/);
+  assert.match(flat('`<!-- a -->` and ``b ` <!-- c -->``'), /&lt;!-- a --&gt;.*&lt;!-- c --&gt;/);
+  assert.match(html('```html\n<!-- kept -->\n```\n\n- x\n\n  ```\n  <!-- also\n  ```'), /kept[\s\S]*also/);
+  assert.match(markdown('x\n\n<!-- open').warnings[0], /never closed/);
 });
 test('unsafe addresses never become links', () => {
   for (const u of ['javascript:alert(1)', 'JaVaScript:x', 'java&#115;cript:x', '<java\tscript:x>', 'data:text/html,x', 'file:///etc/passwd']) {

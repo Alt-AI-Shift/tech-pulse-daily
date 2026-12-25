@@ -2,7 +2,7 @@
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { ROOT as root, config } from '../lib/context.mjs';
-import { PLACEHOLDER } from '../lib/content.mjs';
+import { PLACEHOLDER, PLACEHOLDER_TEXT } from '../lib/content.mjs';
 
 // "My Été post" becomes my-ete-post
 const slug = process.argv.slice(2).join(' ').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -23,12 +23,13 @@ date: ${today}
 series: ${config.series[0].id} # one of: ${config.series.map((s) => s.id).join(', ')}
 tags: [qa, ai]
 summary: ${PLACEHOLDER.summary}
+draft: false
 linkedin:
 instagram:
 youtube:
 ---
 
-Paste the LinkedIn caption or write the full article here.
+${PLACEHOLDER_TEXT}
 
 ## A heading
 

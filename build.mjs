@@ -58,7 +58,7 @@ for (const p of posts) {
   const out = path.join(OUT, 'posts', p.slug);
   for (const f of p.files) await cp(path.join(p.srcDir, f), path.join(out, f));
   await write(`posts/${p.slug}/index.html`, t.postPage(p, posts));
-  if (p.slides.length) await cp(path.join(p.srcDir, 'slides'), path.join(out, 'slides'), { recursive: true });
+  for (const f of p.slides) await cp(path.join(p.srcDir, 'slides', f), path.join(out, 'slides', f));
   const media = path.join(MEDIA, 'posts', p.slug);
   if (existsSync(media)) await cp(media, out, { recursive: true });
 }

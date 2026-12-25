@@ -32,9 +32,10 @@ const queries = [
   ['rust'], ['jest'], ['react'], ['x'.repeat(5000)],
 ];
 const posts = (await loadPosts()).filter((p) => queries.some((q) => q.includes(p.slug)));
-const items = JSON.parse(searchJson(posts, [{ id: 'image-upscaler', name: 'image-upscaler', description: 'Upscale images (2x/3x/4x) attached in chat or from a folder, using AI super-resolution.' }]));
+const PROJECTS = ['wrux', 'french-learning-hub'];
+const items = JSON.parse(searchJson(posts, [{ id: 'image-upscaler', name: 'image-upscaler', description: 'Upscale images (2x/3x/4x) attached in chat or from a folder, using AI super-resolution.' }])).filter((x) => x.type !== 'Project' || PROJECTS.some((id) => x.url.endsWith(id)));
 const site = make(items);
-const idOf = (item) => item.url.match(/([^/#]+)\/?$/)[1];
+const idOf = (item) => item.url.match(/([^/#]+)\/?$/)[1].replace(/^skill-/, '');
 const known = new Set(items.map(idOf));
 for (const [query, ...want] of queries) {
   test(`search: ${query.slice(0, 30)}`, { skip: want.length > 0 && !want.some((w) => known.has(w)) }, () => {
