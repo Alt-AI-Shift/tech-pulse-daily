@@ -1,0 +1,8 @@
+You never see what Claude loads before your first prompt.
+Keep CLAUDE.md under 200 lines. It loads into every session, and longer files use more context.
+Write exact commands: one line each for test, lint and typecheck.
+Not vague, exact. "Test your changes" loses to "Run npm test before committing".
+Check what loaded: run /context all and look under Memory files. Simplified view, not a screenshot.
+The catch: CLAUDE.md is context, not a hard rule.
+Must block it? A PreToolUse hook runs first, and exit code 2 blocks the command.
+Is yours under 200 lines? Yes or no.
