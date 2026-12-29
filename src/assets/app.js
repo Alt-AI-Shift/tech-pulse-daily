@@ -223,8 +223,8 @@
     });
   });
 
-  /* pagination: 6 cards per page. Without JS every card stays visible. */
-  const PAGE_SIZE = 6;
+  /* pagination: 12 cards per page, so the whole archive fits on one page for now. Without JS every card stays visible. */
+  const PAGE_SIZE = 12;
   const makePager = (el, scrollTo) => {
     let page = 1;
     let items = [];

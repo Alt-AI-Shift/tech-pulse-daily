@@ -52,8 +52,8 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(127, 168, 119, .14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(127, 168, 119, .14) 1px, transparent 1px);
+    linear-gradient(to right, rgba(127, 168, 119, .09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(127, 168, 119, .09) 1px, transparent 1px);
   background-size: 28px 28px;
   -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 20%, transparent 85%);
   mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 20%, transparent 85%);
@@ -228,7 +228,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .chip[aria-pressed="true"]::before { content: "\2713"; font-weight: 800; color: var(--accent); }
 .chip .count { color: var(--muted); font-weight: 400; }
 .chip[aria-pressed="true"] .count { color: var(--text); }
-.status { color: var(--muted); font-size: .875rem; margin: 18px 0 14px; }
+.status { color: var(--muted); font-size: .875rem; margin: 12px 0 14px; }
 
 /* cards: the cover slide is the picture; on phones it shrinks to a thumbnail beside the text */
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
@@ -239,8 +239,8 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 /* the card clips overflow and the cover paints over the link, so the focus ring sits on top, inside the card */
 .card-link:focus-visible { outline: 0; }
 .card-link:focus-visible::after { content: ''; position: absolute; inset: 3px; z-index: 1; border-radius: calc(var(--radius) - 3px); outline: 3px solid var(--blue); pointer-events: none; }
-.thumb { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--surface-2); border-bottom: 1px solid var(--border); }
-.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
 /* flip through: one bar per slide, shown while the pointer is over the cover */
 .flip-bars { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 4px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .thumb.flipping .flip-bars { opacity: 1; }
@@ -250,7 +250,7 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .card-body { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 16px 18px 18px; }
 .series-name { margin: 0 0 6px; font-size: .8125rem; font-weight: 700; color: var(--accent); }
 .card h3, .card h2 { margin-bottom: 8px; font-size: 1.125rem; font-weight: 700; text-wrap: pretty; }
-.sum { margin: 0 0 12px; color: var(--muted); font-size: .9375rem; line-height: 1.5; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sum { margin: 0 0 12px; color: var(--muted); font-size: .9375rem; line-height: 1.5; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* the dots sit in the gap before each item. When an item starts a new line its dot lands outside the box and is clipped away. */
 .meta { --gap: 32px; margin: auto 0 0; display: flex; flex-wrap: wrap; gap: 2px var(--gap); clip-path: inset(-8px -8px -8px -5px); color: var(--muted); font-size: .8125rem; }
 .meta.big { font-size: .9375rem; margin: 12px 0 0; }
@@ -400,7 +400,8 @@ h3 { font-size: 1.125rem; font-weight: 700; }
 .related h2 { margin-bottom: 20px; }
 .nf-latest { margin: 0 0 20px; }
 .post-head h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin-bottom: 4px; }
-.prose { margin-top: 20px; max-width: 48.3em; overflow-wrap: break-word; }
+.standfirst { margin: 10px 0 0; color: var(--muted); font-size: 1.125rem; line-height: 1.55; text-wrap: pretty; }
+.prose { margin-top: 20px; max-width: 45em; font-size: 1.0625rem; overflow-wrap: break-word; }
 .prose > :first-child { margin-top: 0; }
 .prose p, .prose ul, .prose ol, .prose blockquote { margin: 0 0 1.1em; }
 .prose h2 { margin: 2.2em 0 .6em; }
@@ -574,6 +575,7 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .menu-open .site-header::after { height: 100vh; opacity: 1; transition-delay: 0s; }
 }
 @media (max-width: 620px) {
+  .viewer { max-width: 340px; margin-inline: auto; }
   .grid, .grid.trio { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .card-link { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 12px; }
   .thumb { align-self: start; border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -665,7 +667,7 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .mascot3d { display: block; height: var(--mh, 200px); width: var(--mh, 200px); max-width: none; pointer-events: none; user-select: none; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); mask-image: linear-gradient(to bottom, #000 72%, transparent 97%); animation: mascot-in .8s var(--ease) both; }
 .featured-wrap { position: relative; }
 /* stands left of the caption, clear of the text on both sides */
-.mascot-hero { position: absolute; left: calc(var(--mh) * -.95); bottom: 0; z-index: 2; }
+.mascot-hero { position: absolute; left: calc(var(--mh) * -1.02); bottom: -4px; z-index: 2; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, .5)); }
 .mascot3d.mascot-hero { --mh: clamp(100px, 13.5vw, 176px); }
 .head-mascot { display: flex; align-items: flex-end; gap: 10px; }
 .mascot-thumbs { --mh: 96px; margin-bottom: -2px; }
@@ -680,9 +682,12 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* phones: one column. The mascot leans on the deck beside the follow links, and waves beside its own heading */
 @media (max-width: 750px) {
   .hero .lede { max-width: 37.1em; }
-  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .featured { max-width: 400px; }
-  .mascot3d.mascot-hero { --mh: 104px; left: auto; right: 8px; bottom: auto; top: -78px; z-index: 0; }
+  .hero { padding-top: 32px; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .hero .actions { margin-top: 20px; }
+  .hero .socials { margin-top: 18px; }
+  .featured { max-width: 360px; }
+  .mascot3d.mascot-hero { --mh: 88px; left: auto; right: 16px; bottom: auto; top: -92px; z-index: 2; }
   .about-grid { display: flow-root; }
   .about-side { float: right; margin: -12px -8px 0 4px; }
   .mascot3d.mascot-about { --mh: 128px; }
